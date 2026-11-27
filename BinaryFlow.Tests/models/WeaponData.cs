@@ -1,8 +1,12 @@
 using BinaryFlow;
 
-[BinarySerializable]
-public class WeaponData
+
+namespace BinaryFlow.Tests
 {
-    public int Damage { get; set; }
-    public float Weight { get; set; }
+    [BinarySerializable]
+    public class WeaponData
+    {
+        public int Damage { get; set; }
+        public float Weight { get; set; }
+    }
 }
