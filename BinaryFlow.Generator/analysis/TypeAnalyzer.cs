@@ -1,20 +1,23 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-public static class TypeAnalyzer
+namespace BinaryFlow.Generator.Analysis
 {
-    public static IPropertySymbol[] GetProperties(
-        INamedTypeSymbol type)
+    public static class TypeAnalyzer
     {
-        return type.GetMembers()
-            .OfType<IPropertySymbol>()
-            .Where(property =>
-                !property.IsStatic &&
-                !property.IsIndexer &&
-                property.DeclaredAccessibility == Accessibility.Public &&
-                property.GetMethod != null &&
-                property.SetMethod != null &&
-                property.SetMethod.DeclaredAccessibility == Accessibility.Public)
-            .ToArray();
+        public static IPropertySymbol[] GetProperties(
+            INamedTypeSymbol type)
+        {
+            return type.GetMembers()
+                .OfType<IPropertySymbol>()
+                .Where(property =>
+                    !property.IsStatic &&
+                    !property.IsIndexer &&
+                    property.DeclaredAccessibility == Accessibility.Public &&
+                    property.GetMethod != null &&
+                    property.SetMethod != null &&
+                    property.SetMethod.DeclaredAccessibility == Accessibility.Public)
+                .ToArray();
+        }
     }
 }
