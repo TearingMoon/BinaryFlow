@@ -20,11 +20,11 @@ namespace BinaryFlow.Generator.Generation
             builder.AppendLine();
             builder.AppendLine("namespace BinaryFlow.Generated");
             builder.AppendLine("{");
-            builder.AppendLine("    internal static class FormatterRegistration");
-            builder.AppendLine("    {");
-            builder.AppendLine("        [ModuleInitializer]");
-            builder.AppendLine("        internal static void Initialize()");
-            builder.AppendLine("        {");
+            builder.AppendLine("internal static class FormatterRegistration");
+            builder.AppendLine("{");
+            builder.AppendLine("[ModuleInitializer]");
+            builder.AppendLine("internal static void Initialize()");
+            builder.AppendLine("{");
 
             foreach (var type in types)
             {
@@ -34,11 +34,11 @@ namespace BinaryFlow.Generator.Generation
                 string formatterName = $"{type.Name}Formatter";
 
                 builder.AppendLine(
-                    $"            FormatterRegistry<{typeName}>.Register(new {formatterName}());");
+                    $"FormatterRegistry<{typeName}>.Register(new {formatterName}());");
             }
 
-            builder.AppendLine("        }");
-            builder.AppendLine("    }");
+            builder.AppendLine("}");
+            builder.AppendLine("}");
             builder.AppendLine("}");
 
             context.AddSource(
