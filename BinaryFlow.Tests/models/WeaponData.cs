@@ -6,7 +6,8 @@ namespace BinaryFlow.Tests
     [BinarySerializable]
     public class WeaponData
     {
-        public int Damage { get; set; }
-        public float Weight { get; set; }
+        public required string Name { get; init; }
+        public int Damage { get; init; }
+        public float Weight { get; init; }
     }
 }

@@ -61,17 +61,24 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
 
-            string elementName = arrayType.ElementType.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat);
+            string elementName = TypeUtilities.GetTypeName(
+                arrayType.ElementType);
 
-            builder.AppendLine(
-                $"int {length} = reader.ReadInt32();");
+            builder.AppendLine($"int {length} = reader.ReadInt32();");
 
-            builder.AppendLine(
-                $"if ({length} == -1)");
-
+            builder.AppendLine($"if ({length} == -1)");
             builder.AppendLine("{");
-            builder.AppendLine($"{targetExpression} = null;");
+
+            if (TypeUtilities.AllowsNull(type))
+            {
+                builder.AppendLine($"{targetExpression} = null;");
+            }
+            else
+            {
+                builder.AppendLine(
+                    "throw new InvalidDataException(\"Unexpected null array\");");
+            }
+
             builder.AppendLine("}");
             builder.AppendLine("else");
             builder.AppendLine("{");
@@ -98,8 +105,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
             builder.AppendLine("}");
 
-            builder.AppendLine(
-                $"{targetExpression} = {array};");
+            builder.AppendLine($"{targetExpression} = {array};");
 
             builder.AppendLine("}");
         }

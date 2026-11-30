@@ -17,7 +17,11 @@ namespace BinaryFlow.Generator.Generation
                 new PrimitiveStrategy(),
                 new StringStrategy(),
                 new EnumStrategy(),
-                new ArrayStrategy()
+                new NullableStrategy(),
+                new ArrayStrategy(),
+                new ListStrategy(),
+                new DictionaryStrategy(),
+                new ObjectStrategy()
             };
         }
 
