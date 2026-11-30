@@ -1,10 +1,7 @@
+# Refactor Strategies
+
 # Data Types
 
-- DateTime
-- DateTimeOffset
-- TimeSpan
-- Guid
-- HashSet<T>
 - KeyValuePair<K,V>
 - ValueTuple
 - Queue<T>
