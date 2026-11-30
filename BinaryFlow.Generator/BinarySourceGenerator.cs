@@ -35,7 +35,8 @@ namespace BinaryFlow.Generator
                     {
                         FormatterEmitter.Generate(
                             ctx,
-                            result.Type);
+                            result.Type,
+                            result.Members);
                     }
                 });
 

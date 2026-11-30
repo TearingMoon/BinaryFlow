@@ -15,17 +15,25 @@ namespace BinaryFlow.Generator.Analysis
             var diagnostics =
                 ImmutableArray.CreateBuilder<Diagnostic>();
 
+            var members =
+                ImmutableArray<SerializableMember>.Empty;
+
             ValidateDeclaration(type, diagnostics);
 
             if (diagnostics.Count == 0)
             {
                 ValidateConstructor(type, diagnostics);
-                ValidateProperties(type, diagnostics);
-                ValidateRequiredMembers(type, diagnostics);
+
+                members = TypeAnalyzer
+                    .Analyze(type, diagnostics)
+                    .ToImmutableArray();
+
+                ValidateMembers(members, diagnostics);
             }
 
             return new TypeValidationResult(
                 type,
+                members,
                 diagnostics.ToImmutable());
         }
 
@@ -126,18 +134,16 @@ namespace BinaryFlow.Generator.Analysis
             }
         }
 
-        private static void ValidateProperties(
-            INamedTypeSymbol type,
+        private static void ValidateMembers(
+            ImmutableArray<SerializableMember> members,
             ImmutableArray<Diagnostic>.Builder diagnostics)
         {
-            var properties = TypeAnalyzer.GetProperties(type);
-
             var generator = new SerializationCodeGenerator();
 
-            foreach (var property in properties)
+            foreach (var member in members)
             {
                 if (generator.TryValidateType(
-                    property.Type,
+                    member.Type,
                     out string error))
                 {
                     continue;
@@ -146,51 +152,10 @@ namespace BinaryFlow.Generator.Analysis
                 diagnostics.Add(
                     Diagnostic.Create(
                         GeneratorDiagnostics.UnsupportedType,
-                        GetLocation(property),
-                        property.Name,
-                        property.Type.ToDisplayString(),
+                        GetLocation(member.Symbol),
+                        member.Name,
+                        member.Type.ToDisplayString(),
                         error));
-            }
-        }
-
-        private static void ValidateRequiredMembers(
-            INamedTypeSymbol type,
-            ImmutableArray<Diagnostic>.Builder diagnostics)
-        {
-            var serializableProperties =
-                TypeAnalyzer.GetProperties(type);
-
-            foreach (var property in type.GetMembers()
-                .OfType<IPropertySymbol>())
-            {
-                if (!property.IsRequired)
-                    continue;
-
-                bool isSerializable = serializableProperties.Any(
-                    candidate => SymbolEqualityComparer.Default.Equals(
-                        candidate, property));
-
-                if (!isSerializable)
-                {
-                    diagnostics.Add(
-                        Diagnostic.Create(
-                            GeneratorDiagnostics.RequiredMemberExcluded,
-                            GetLocation(property),
-                            property.Name));
-                }
-            }
-
-            foreach (var field in type.GetMembers()
-                .OfType<IFieldSymbol>())
-            {
-                if (!field.IsRequired)
-                    continue;
-
-                diagnostics.Add(
-                    Diagnostic.Create(
-                        GeneratorDiagnostics.RequiredMemberExcluded,
-                        GetLocation(field),
-                        field.Name));
             }
         }
 

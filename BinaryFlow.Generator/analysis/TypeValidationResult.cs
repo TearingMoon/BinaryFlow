@@ -8,6 +8,8 @@ namespace BinaryFlow.Generator.Analysis
     {
         public INamedTypeSymbol Type { get; }
 
+        public ImmutableArray<SerializableMember> Members { get; }
+
         public ImmutableArray<Diagnostic> Diagnostics { get; }
 
         public bool IsValid =>
@@ -16,9 +18,11 @@ namespace BinaryFlow.Generator.Analysis
 
         public TypeValidationResult(
             INamedTypeSymbol type,
+            ImmutableArray<SerializableMember> members,
             ImmutableArray<Diagnostic> diagnostics)
         {
             Type = type;
+            Members = members;
             Diagnostics = diagnostics;
         }
     }

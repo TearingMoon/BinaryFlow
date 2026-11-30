@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using BinaryFlow.Generator.Analysis;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace BinaryFlow.Generator.Generation
 {
@@ -9,14 +10,14 @@ namespace BinaryFlow.Generator.Generation
     {
         public static void Generate(
             SourceProductionContext context,
-            INamedTypeSymbol type)
+            INamedTypeSymbol type,
+            ImmutableArray<SerializableMember> members)
         {
             string typeName = type.ToDisplayString(
                 SymbolDisplayFormat.FullyQualifiedFormat);
 
             string formatterName = FormatterNaming.GetFormatterName(type);
 
-            var properties = TypeAnalyzer.GetProperties(type);
             var generator = new SerializationCodeGenerator();
             var builder = new StringBuilder();
 
@@ -47,12 +48,12 @@ namespace BinaryFlow.Generator.Generation
 
             builder.AppendLine("{");
 
-            foreach (var property in properties)
+            foreach (var member in members)
             {
                 generator.GenerateWrite(
                     builder,
-                    property.Type,
-                    $"value.@{property.Name}");
+                    member.Type,
+                    $"value.@{member.Name}");
             }
 
             builder.AppendLine("}");
@@ -64,31 +65,33 @@ namespace BinaryFlow.Generator.Generation
 
             builder.AppendLine("{");
 
-            var members = new List<(string Property, string Variable)>();
+            var initializers = new List<(string Member, string Variable)>();
 
-            foreach (var property in properties)
+            foreach (var member in members)
             {
-                string variable = generator.GetVariableName("member");
+                string variable =
+                    generator.GetVariableName("member");
 
-                string propertyType = property.Type.ToDisplayString(displayFormat);
+                string memberType =
+                    TypeUtilities.GetTypeName(member.Type);
 
-                builder.AppendLine($"{propertyType} {variable};");
+                builder.AppendLine($"{memberType} {variable};");
 
                 generator.GenerateRead(
                     builder,
-                    property.Type,
+                    member.Type,
                     variable);
 
-                members.Add((property.Name, variable));
+                initializers.Add((member.Name, variable));
             }
 
             builder.AppendLine($"return new {typeName}");
             builder.AppendLine("{");
 
-            foreach (var member in members)
+            foreach (var initializer in initializers)
             {
                 builder.AppendLine(
-                    $"@{member.Property} = {member.Variable},");
+                    $"@{initializer.Member} = {initializer.Variable},");
             }
 
             builder.AppendLine("};");

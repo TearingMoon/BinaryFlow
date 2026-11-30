@@ -178,7 +178,7 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
-    public void RequiredField_ReportsDiagnostic()
+    public void RequiredField_CompilesSuccessfully()
     {
         const string source = """
             using BinaryFlow;
@@ -186,6 +186,25 @@ public sealed class DiagnosticTests
             [BinarySerializable]
             public class TestData
             {
+                public required string Name;
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        GeneratorTestHelper.AssertSuccessful(result);
+    }
+
+    [Fact]
+    public void IgnoredRequiredField_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                [BinaryIgnore]
                 public required string Name;
             }
             """;
@@ -300,5 +319,53 @@ public sealed class DiagnosticTests
         Assert.Contains("ValidDataFormatter()", registry);
 
         Assert.DoesNotContain("InvalidDataFormatter()", registry);
+    }
+
+    [Fact]
+    public void DuplicateMemberId_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                [BinaryMember(0)]
+                public int First { get; set; }
+
+                [BinaryMember(0)]
+                public int Second { get; set; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0002");
+
+        Assert.False(
+            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+    }
+
+    [Fact]
+    public void NegativeMemberId_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                [BinaryMember(-1)]
+                public int Value { get; set; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0008");
     }
 }

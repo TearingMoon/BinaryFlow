@@ -55,5 +55,45 @@ namespace BinaryFlow.Generator.Diagnostics
                 category: Category,
                 defaultSeverity: DiagnosticSeverity.Error,
                 isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor DuplicateMemberId =
+            new DiagnosticDescriptor(
+                id: "BF0002",
+                title: "Duplicate member identifier",
+                messageFormat:
+                    "Member '{0}' uses duplicate identifier '{1}'",
+                category: Category,
+                defaultSeverity: DiagnosticSeverity.Error,
+                isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor InvalidMember =
+            new DiagnosticDescriptor(
+                id: "BF0004",
+                title: "Invalid serializable member",
+                messageFormat:
+                    "Member '{0}' cannot be serialized or deserialized",
+                category: Category,
+                defaultSeverity: DiagnosticSeverity.Error,
+                isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor InvalidMemberId =
+            new DiagnosticDescriptor(
+                id: "BF0008",
+                title: "Invalid member identifier",
+                messageFormat:
+                    "Member '{0}' must have a non-negative identifier",
+                category: Category,
+                defaultSeverity: DiagnosticSeverity.Error,
+                isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor ConflictingAttributes =
+            new DiagnosticDescriptor(
+                id: "BF0009",
+                title: "Conflicting serialization attributes",
+                messageFormat:
+                    "Member '{0}' cannot use BinaryMember and BinaryIgnore together",
+                category: Category,
+                defaultSeverity: DiagnosticSeverity.Error,
+                isEnabledByDefault: true);
     }
 }
