@@ -31,7 +31,7 @@ namespace BinaryFlow.Generator.Generation
                 string typeName = type.ToDisplayString(
                     SymbolDisplayFormat.FullyQualifiedFormat);
 
-                string formatterName = $"{type.Name}Formatter";
+                string formatterName = FormatterNaming.GetFormatterName(type);
 
                 builder.AppendLine(
                     $"FormatterRegistry<{typeName}>.Register(new {formatterName}());");

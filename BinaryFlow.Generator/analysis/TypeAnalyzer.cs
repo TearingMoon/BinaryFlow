@@ -13,10 +13,14 @@ namespace BinaryFlow.Generator.Analysis
                 .Where(property =>
                     !property.IsStatic &&
                     !property.IsIndexer &&
-                    property.DeclaredAccessibility == Accessibility.Public &&
+                    property.DeclaredAccessibility ==
+                        Accessibility.Public &&
                     property.GetMethod != null &&
+                    property.GetMethod.DeclaredAccessibility ==
+                        Accessibility.Public &&
                     property.SetMethod != null &&
-                    property.SetMethod.DeclaredAccessibility == Accessibility.Public)
+                    property.SetMethod.DeclaredAccessibility ==
+                        Accessibility.Public)
                 .ToArray();
         }
     }

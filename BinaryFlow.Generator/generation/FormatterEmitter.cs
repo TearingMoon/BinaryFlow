@@ -14,7 +14,7 @@ namespace BinaryFlow.Generator.Generation
             string typeName = type.ToDisplayString(
                 SymbolDisplayFormat.FullyQualifiedFormat);
 
-            string formatterName = $"{type.Name}Formatter";
+            string formatterName = FormatterNaming.GetFormatterName(type);
 
             var properties = TypeAnalyzer.GetProperties(type);
             var generator = new SerializationCodeGenerator();
@@ -105,8 +105,8 @@ namespace BinaryFlow.Generator.Generation
             builder.AppendLine("}");
 
             context.AddSource(
-                $"{formatterName}.g.cs",
+                FormatterNaming.GetHintName(type),
                 builder.ToString());
-        }
+            }
     }
 }

@@ -56,7 +56,7 @@ public sealed class DiagnosticTests
         Assert.NotEmpty(result.Errors);
     }
 
-    [Fact(Skip = "Unique formatter naming is not implemented")]
+    [Fact]
     public void TypesWithSameName_GenerateUniqueFormatters()
     {
         const string source = """
@@ -88,5 +88,217 @@ public sealed class DiagnosticTests
         Assert.Equal(
             3,
             result.GeneratedSources.Length);
+    }
+
+    [Fact]
+    public void UnsupportedType_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+            using System;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                public required Uri Value { get; init; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic =>
+                diagnostic.Id == "BF0001" &&
+                diagnostic.Severity == DiagnosticSeverity.Error);
+
+        Assert.False(
+            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+
+        Assert.False(
+            result.HasGeneratedSource("FormatterRegistration.g.cs"));
+
+        Assert.All(
+            result.RunResult.Results,
+            generatorResult =>
+                Assert.Null(generatorResult.Exception));
+    }
+
+    [Fact]
+    public void UnsupportedNestedType_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+            using System;
+            using System.Collections.Generic;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                public required Dictionary<string, List<Uri>>
+                    Values { get; init; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0001");
+
+        Assert.False(
+            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+    }
+
+    [Fact]
+    public void InaccessibleConstructor_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                private TestData()
+                {
+                }
+
+                public int Value { get; set; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0003");
+
+        Assert.False(
+            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+    }
+
+    [Fact]
+    public void RequiredField_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData
+            {
+                public required string Name;
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0005");
+    }
+
+    [Fact]
+    public void AbstractClass_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public abstract class TestData
+            {
+                public int Value { get; set; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0006");
+    }
+
+    [Fact]
+    public void GenericClass_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            [BinarySerializable]
+            public class TestData<T>
+            {
+                public required T Value { get; init; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0006");
+    }
+
+    [Fact]
+    public void InheritedClass_ReportsDiagnostic()
+    {
+        const string source = """
+            using BinaryFlow;
+
+            public class BaseData
+            {
+                public int Id { get; set; }
+            }
+
+            [BinarySerializable]
+            public class TestData : BaseData
+            {
+                public int Value { get; set; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0007");
+    }
+
+    [Fact]
+    public void ValidAndInvalidTypes_OnlyRegistersValidTypes()
+    {
+        const string source = """
+            using BinaryFlow;
+            using System;
+
+            [BinarySerializable]
+            public class ValidData
+            {
+                public int Value { get; set; }
+            }
+
+            [BinarySerializable]
+            public class InvalidData
+            {
+                public required Uri Value { get; init; }
+            }
+            """;
+
+        var result = GeneratorTestHelper.Run(source);
+
+        Assert.Contains(
+            result.GeneratorDiagnostics,
+            diagnostic => diagnostic.Id == "BF0001");
+
+        Assert.True(
+            result.HasGeneratedSource("ValidDataFormatter.g.cs"));
+
+        Assert.False(
+            result.HasGeneratedSource("InvalidDataFormatter.g.cs"));
+
+        string registry = result.GetGeneratedSource(
+            "FormatterRegistration.g.cs");
+
+        Assert.Contains("ValidDataFormatter()", registry);
+
+        Assert.DoesNotContain("InvalidDataFormatter()", registry);
     }
 }

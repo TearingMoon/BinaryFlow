@@ -59,5 +59,28 @@ namespace BinaryFlow.Generator.Generation
         {
             return $"__{prefix}_{variableCounter++}";
         }
+
+        public bool TryValidateType(
+            ITypeSymbol type,
+            out string error)
+        {
+            var builder = new StringBuilder();
+
+            try
+            {
+                GenerateWrite(builder, type, "__testValue");
+                GenerateRead(builder, type, "__testTarget");
+
+                error = string.Empty;
+
+                return true;
+            }
+            catch (NotSupportedException exception)
+            {
+                error = exception.Message;
+
+                return false;
+            }
+        }
     }
 }
