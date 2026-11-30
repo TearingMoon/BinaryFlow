@@ -28,22 +28,22 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string typeName = type.ToDisplayString(
                 SymbolDisplayFormat.FullyQualifiedFormat);
 
-            string formatter =
-                $"global::BinaryFlow.FormatterRegistry<{typeName}>.Get()";
-
             if (type.IsValueType)
             {
                 builder.AppendLine(
-                    $"{formatter}.Serialize(writer, {valueExpression});");
+                    $"context.WriteObject<{typeName}>" +
+                    $"(writer, {valueExpression});");
 
                 return;
             }
 
-            string variable = generator.GetVariableName("object");
+            string variable =
+                generator.GetVariableName("object");
 
-            builder.AppendLine($"var {variable} = {valueExpression};");
+            builder.AppendLine(
+                $"var {variable} = {valueExpression};");
 
-            if (type.NullableAnnotation == NullableAnnotation.NotAnnotated)
+            if (!TypeUtilities.AllowsNull(type))
             {
                 builder.AppendLine($"if ({variable} == null)");
 
@@ -51,13 +51,15 @@ namespace BinaryFlow.Generator.Generation.Strategies
                     "throw new InvalidDataException(\"Unexpected null object\");");
             }
 
-            builder.AppendLine($"writer.Write({variable} != null);");
+            builder.AppendLine(
+                $"writer.Write({variable} != null);");
 
             builder.AppendLine($"if ({variable} != null)");
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"{formatter}.Serialize(writer, {variable});");
+                $"context.WriteObject<{typeName}>" +
+                $"(writer, {variable});");
 
             builder.AppendLine("}");
         }
@@ -71,26 +73,25 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string typeName = type.ToDisplayString(
                 SymbolDisplayFormat.FullyQualifiedFormat);
 
-            string formatter =
-                $"global::BinaryFlow.FormatterRegistry<{typeName}>.Get()";
+            string readExpression =
+                $"context.ReadObject<{typeName}>(reader)";
 
             if (type.IsValueType)
             {
                 builder.AppendLine(
-                    $"{targetExpression} = {formatter}.Deserialize(reader);");
+                    $"{targetExpression} = {readExpression};");
 
                 return;
             }
 
             string nullExpression =
-                type.NullableAnnotation == NullableAnnotation.NotAnnotated
-                    ? "throw new InvalidDataException(\"Unexpected null object\")"
-                    : "null";
+                TypeUtilities.AllowsNull(type)
+                    ? "null"
+                    : "throw new InvalidDataException(\"Unexpected null object\")";
 
             builder.AppendLine(
-                $"{targetExpression} = reader.ReadBoolean() " +
-                $"? {formatter}.Deserialize(reader) " +
-                $": {nullExpression};");
+                $"{targetExpression} = context.ReadBoolean(reader) " +
+                $"? {readExpression} : {nullExpression};");
         }
     }
 }

@@ -52,7 +52,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string variable = generator.GetVariableName("nullable");
             string typeName = TypeUtilities.GetTypeName(underlyingType);
 
-            builder.AppendLine("if (reader.ReadBoolean())");
+            builder.AppendLine("if (context.ReadBoolean(reader))");
             builder.AppendLine("{");
 
             builder.AppendLine($"{typeName} {variable};");

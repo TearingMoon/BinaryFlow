@@ -1,15 +1,28 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
+using System.Text;
 
 namespace BinaryFlow
 {
     public static class BinarySerializer
     {
-        public static byte[] Serialize<T>(T value)
+        private static readonly Encoding Utf8 =
+            new UTF8Encoding(false, true);
+
+        public static byte[] Serialize<T>(
+            T value,
+            BinarySerializerOptions options = null)
         {
-            using (var stream = new MemoryStream())
-            using (var writer = new BinaryWriter(stream))
+            options = options ?? BinarySerializerOptions.Default;
+
+            var context = new SerializationContext(options);
+
+            using (var stream =
+                new BoundedWriteStream(options.MaxPayloadSize))
+            using (var writer =
+                new BinaryWriter(stream, Utf8, true))
             {
-                FormatterRegistry<T>.Get().Serialize(writer, value);
+                context.WriteObject(writer, value);
 
                 writer.Flush();
 
@@ -17,12 +30,35 @@ namespace BinaryFlow
             }
         }
 
-        public static T Deserialize<T>(byte[] data)
+        public static T Deserialize<T>(
+            byte[] data,
+            BinarySerializerOptions options = null)
         {
-            using (var stream = new MemoryStream(data))
-            using (var reader = new BinaryReader(stream))
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
+
+            options = options ?? BinarySerializerOptions.Default;
+
+            if (data.Length > options.MaxPayloadSize)
             {
-                return FormatterRegistry<T>.Get().Deserialize(reader);
+                throw new InvalidDataException(
+                    "Maximum payload size exceeded");
+            }
+
+            var context = new DeserializationContext(options);
+
+            using (var stream = new MemoryStream(data, false))
+            using (var reader = new BinaryReader(stream, Utf8, true))
+            {
+                T result = context.ReadObject<T>(reader);
+
+                if (stream.Position != stream.Length)
+                {
+                    throw new InvalidDataException(
+                        "Unexpected trailing data");
+                }
+
+                return result;
             }
         }
     }

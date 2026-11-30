@@ -45,11 +45,8 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"if ({list}.Count > 1000000)");
-
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Invalid list length\");");
-
+                $"context.ValidateCollectionLength({list}.Count);");
+            
             builder.AppendLine($"writer.Write({list}.Count);");
 
             builder.AppendLine(
@@ -103,10 +100,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"if ({length} < 0 || {length} > 1000000)");
-
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Invalid list length\");");
+                $"context.ValidateCollectionLength({length});");
 
             builder.AppendLine(
                 $"var {list} = new " +

@@ -41,7 +41,9 @@ namespace BinaryFlow.Generator.Generation
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"public void Serialize(BinaryWriter writer, {typeName} value)");
+                $"public void Serialize(" +
+                $"BinaryWriter writer, {typeName} value, " +
+                $"SerializationContext context)");
 
             builder.AppendLine("{");
 
@@ -56,7 +58,9 @@ namespace BinaryFlow.Generator.Generation
             builder.AppendLine("}");
 
             builder.AppendLine(
-            $"public {typeName} Deserialize(BinaryReader reader)");
+                $"public {typeName} Deserialize(" +
+                $"BinaryReader reader, " +
+                $"DeserializationContext context)");
 
             builder.AppendLine("{");
 

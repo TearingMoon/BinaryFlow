@@ -16,10 +16,20 @@ namespace BinaryFlow.Generator.Generation.Strategies
             ITypeSymbol type,
             string valueExpression)
         {
-            string variable = generator.GetVariableName("string");
+            string variable =
+                generator.GetVariableName("string");
 
             builder.AppendLine(
                 $"var {variable} = {valueExpression};");
+
+            if (!TypeUtilities.AllowsNull(type))
+            {
+                builder.AppendLine(
+                    $"if ({variable} == null)");
+
+                builder.AppendLine(
+                    "throw new InvalidDataException(\"Unexpected null string\");");
+            }
 
             builder.AppendLine(
                 $"writer.Write({variable} != null);");
@@ -28,7 +38,10 @@ namespace BinaryFlow.Generator.Generation.Strategies
                 $"if ({variable} != null)");
 
             builder.AppendLine("{");
-            builder.AppendLine($"writer.Write({variable});");
+
+            builder.AppendLine(
+                $"context.WriteString(writer, {variable});");
+
             builder.AppendLine("}");
         }
 
@@ -38,19 +51,14 @@ namespace BinaryFlow.Generator.Generation.Strategies
             ITypeSymbol type,
             string targetExpression)
         {
-            if (type.NullableAnnotation == NullableAnnotation.NotAnnotated)
-            {
-                builder.AppendLine(
-                    $"{targetExpression} = reader.ReadBoolean() " +
-                    "? reader.ReadString() " +
-                    ": throw new InvalidDataException(\"Unexpected null string\");");
-            }
-            else
-            {
-                builder.AppendLine(
-                    $"{targetExpression} = reader.ReadBoolean() " +
-                    "? reader.ReadString() : null;");
-            }
+            string nullExpression =
+                TypeUtilities.AllowsNull(type)
+                    ? "null"
+                    : "throw new InvalidDataException(\"Unexpected null string\")";
+
+            builder.AppendLine(
+                $"{targetExpression} = context.ReadBoolean(reader) " +
+                $"? context.ReadString(reader) : {nullExpression};");
         }
     }
 }

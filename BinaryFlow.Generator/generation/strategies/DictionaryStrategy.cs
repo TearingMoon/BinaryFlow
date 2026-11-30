@@ -49,10 +49,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"if ({dictionary}.Count > 1000000)");
-
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Invalid dictionary length\");");
+                $"context.ValidateCollectionLength({dictionary}.Count);");
 
             builder.AppendLine(
                 $"writer.Write({dictionary}.Count);");
@@ -116,10 +113,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"if ({length} < 0 || {length} > 1000000)");
-
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Invalid dictionary length\");");
+                $"context.ValidateCollectionLength({length});");
 
             builder.AppendLine(
                 $"var {dictionary} = new " +

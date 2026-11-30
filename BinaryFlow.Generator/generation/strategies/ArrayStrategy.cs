@@ -32,6 +32,9 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
+                $"context.ValidateCollectionLength({array}.Length);");
+
+            builder.AppendLine(
                 $"writer.Write({array}.Length);");
 
             builder.AppendLine(
@@ -84,10 +87,7 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("{");
 
             builder.AppendLine(
-                $"if ({length} < 0 || {length} > 1000000)");
-
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Invalid array length\");");
+                $"context.ValidateCollectionLength({length});");
 
             builder.AppendLine(
                 $"var {array} = AllocateArray<{elementName}>({length});");

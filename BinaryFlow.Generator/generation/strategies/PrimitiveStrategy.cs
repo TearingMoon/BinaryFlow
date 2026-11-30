@@ -45,6 +45,14 @@ namespace BinaryFlow.Generator.Generation.Strategies
             ITypeSymbol type,
             string targetExpression)
         {
+            if (type.SpecialType == SpecialType.System_Boolean)
+            {
+                builder.AppendLine(
+                    $"{targetExpression} = context.ReadBoolean(reader);");
+
+                return;
+            }
+
             string method = ReadMethods[type.SpecialType];
 
             builder.AppendLine(
