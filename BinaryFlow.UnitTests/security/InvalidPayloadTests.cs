@@ -160,4 +160,61 @@ public sealed class InvalidPayloadTests
 
         return stream.ToArray();
     }
+
+    [Fact]
+    public void DateTime_InvalidTicks_ThrowsException()
+    {
+        byte[] data =
+        {
+            0xFF, 0xFF, 0xFF, 0xFF,
+            0xFF, 0xFF, 0xFF, 0x7F
+        };
+
+        Assert.Throws<InvalidDataException>(() =>
+        {
+            BinarySerializer.Deserialize<DateTimeData>(data);
+        });
+    }
+
+    [Theory]
+    [InlineData(-841)]
+    [InlineData(841)]
+    [InlineData(short.MinValue)]
+    [InlineData(short.MaxValue)]
+    public void DateTimeOffset_InvalidOffset_ThrowsException(
+        int offsetMinutes)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+
+        writer.Write(new DateTime(2026, 1, 1).Ticks);
+        writer.Write((short)offsetMinutes);
+
+        writer.Flush();
+
+        byte[] data = stream.ToArray();
+
+        Assert.Throws<InvalidDataException>(() =>
+        {
+            BinarySerializer.Deserialize<DateTimeOffsetData>(data);
+        });
+    }
+
+    [Fact]
+    public void DateTimeOffset_InvalidTicks_ThrowsException()
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+
+        writer.Write(long.MaxValue);
+        writer.Write((short)0);
+
+        writer.Flush();
+
+        Assert.Throws<InvalidDataException>(() =>
+        {
+            BinarySerializer.Deserialize<DateTimeOffsetData>(
+                stream.ToArray());
+        });
+    }
 }

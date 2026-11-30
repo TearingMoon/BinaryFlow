@@ -2,6 +2,7 @@ using BinaryFlow.Generator.Tests.Infrastructure;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
+
 namespace BinaryFlow.Generator.Tests.Tests;
 
 public sealed class CompilationTests
@@ -25,12 +26,27 @@ public sealed class CompilationTests
     [InlineData("Dictionary<string, int>")]
     [InlineData("Dictionary<string, List<int?>>")]
     [InlineData("List<Dictionary<string, int[]>>")]
+    [InlineData("DateTime")]
+    [InlineData("DateTime?")]
+    [InlineData("DateTimeOffset")]
+    [InlineData("DateTimeOffset?")]
+    [InlineData("TimeSpan")]
+    [InlineData("TimeSpan?")]
+    [InlineData("Guid")]
+    [InlineData("Guid?")]
+    [InlineData("HashSet<int>")]
+    [InlineData("HashSet<int?>")]
+    [InlineData("HashSet<string?>?")]
+    [InlineData("List<Guid>")]
+    [InlineData("Dictionary<Guid, DateTimeOffset>")]
+    [InlineData("Dictionary<Guid, List<DateTimeOffset?>>")]
     public void SupportedPropertyType_CompilesWithoutErrors(
         string propertyType)
     {
         string source = $$"""
             using BinaryFlow;
             using System.Collections.Generic;
+            using System;
 
             [BinarySerializable]
             public class TestData

@@ -146,4 +146,44 @@ public sealed class CollectionTests
                 restored.Values[pair.Key]);
         }
     }
+
+    [Fact]
+    public void ExtendedNestedCollections_PreserveValues()
+    {
+        Guid id = Guid.NewGuid();
+
+        var date = new DateTimeOffset(
+            2026, 11, 30, 12, 0, 0,
+            TimeSpan.FromHours(1));
+
+        var original = new ExtendedCollectionData
+        {
+            Values = new Dictionary<Guid, List<DateTimeOffset?>>
+            {
+                [id] = new List<DateTimeOffset?>
+                {
+                    date,
+                    null
+                }
+            }
+        };
+
+        byte[] data = BinarySerializer.Serialize(original);
+
+        var restored =
+            BinarySerializer.Deserialize<ExtendedCollectionData>(data);
+
+        Assert.Single(restored.Values);
+
+        var values = restored.Values[id];
+
+        Assert.Equal(2, values.Count);
+        Assert.True(values[0].HasValue);
+        DateTimeOffset restoredDate =
+        Assert.IsType<DateTimeOffset>(values[0]);
+
+        Assert.Equal(date.Ticks, restoredDate.Ticks);
+        Assert.Equal(date.Offset, restoredDate.Offset);
+        Assert.Null(values[1]);
+    }
 }

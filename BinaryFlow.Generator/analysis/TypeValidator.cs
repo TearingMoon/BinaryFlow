@@ -142,6 +142,9 @@ namespace BinaryFlow.Generator.Analysis
 
             foreach (var member in members)
             {
+                // if (member.Type.TypeKind == TypeKind.Error)
+                //     continue;
+
                 if (generator.TryValidateType(
                     member.Type,
                     out string error))

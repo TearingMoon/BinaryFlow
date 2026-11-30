@@ -48,6 +48,17 @@ namespace BinaryFlow.Generator.Generation.Strategies
             builder.AppendLine("else");
             builder.AppendLine("{");
 
+            string keyName = TypeUtilities.GetTypeName(keyType);
+
+            builder.AppendLine(
+                $"if (!global::System.Object.ReferenceEquals(" +
+                $"{dictionary}.Comparer, " +
+                $"global::System.Collections.Generic." +
+                $"EqualityComparer<{keyName}>.Default))");
+
+            builder.AppendLine(
+                "throw new InvalidDataException(\"Custom dictionary comparers are not supported\");");
+
             builder.AppendLine(
                 $"context.ValidateCollectionLength({dictionary}.Count);");
 

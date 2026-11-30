@@ -17,10 +17,15 @@ namespace BinaryFlow.Generator.Generation
                 new PrimitiveStrategy(),
                 new StringStrategy(),
                 new EnumStrategy(),
+                new DateTimeStrategy(),
+                new DateTimeOffsetStrategy(),
+                new TimeSpanStrategy(),
+                new GuidStrategy(),
                 new NullableStrategy(),
                 new ArrayStrategy(),
                 new ListStrategy(),
                 new DictionaryStrategy(),
+                new HashSetStrategy(),
                 new ObjectStrategy()
             };
         }
