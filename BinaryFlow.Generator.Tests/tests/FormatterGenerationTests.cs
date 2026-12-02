@@ -23,18 +23,16 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        var formatter = result.OutputCompilation
-            .GetTypeByMetadataName(
-                "BinaryFlow.Generated.PlayerDataFormatter");
+        var formatter = result.OutputCompilation.GetTypeByMetadataName(
+            "BinaryFlow.Generated.PlayerDataFormatter"
+        );
 
         Assert.NotNull(formatter);
 
-        Assert.Contains(
-            formatter.AllInterfaces,
-            implementedInterface =>
-                implementedInterface.OriginalDefinition
-                    .ToDisplayString() ==
-                "BinaryFlow.IBinaryFormatter<T>");
+        Assert.Contains(formatter.AllInterfaces, implementedInterface =>
+            implementedInterface.OriginalDefinition.ToDisplayString()
+            == "BinaryFlow.IBinaryFormatter<T>"
+        );
     }
 
     [Fact]
@@ -54,15 +52,14 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource(
-            "PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
         Assert.Contains("writer.Write(", generatedCode);
         Assert.Contains("reader.ReadInt32()", generatedCode);
     }
 
     [Fact]
-    public void StringProperty_UsesSerializationContexts()
+    public void StringProperty_UsesBinaryValueCodec()
     {
         const string source = """
             using BinaryFlow;
@@ -78,12 +75,11 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource(
-            "PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
-        Assert.Contains("context.WriteString(", generatedCode);
-        Assert.Contains("context.ReadString(reader)", generatedCode);
-        Assert.Contains("context.ReadBoolean(reader)", generatedCode);
+        Assert.Contains("BinaryValueCodec.WriteString(writer, context,", generatedCode);
+
+        Assert.Contains("BinaryValueCodec.ReadRequiredString(reader, context)", generatedCode);
 
         Assert.DoesNotContain("reader.ReadString()", generatedCode);
     }
@@ -106,14 +102,11 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource(
-            "PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
-        int validations = generatedCode
-            .Split(
-                "context.ValidateCollectionLength(",
-                StringSplitOptions.None)
-            .Length - 1;
+        int validations =
+            generatedCode.Split("context.ValidateCollectionLength(", StringSplitOptions.None).Length
+            - 1;
 
         Assert.Equal(2, validations);
     }
@@ -141,15 +134,12 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource(
-            "PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
         Assert.Contains("context.WriteObject<", generatedCode);
         Assert.Contains("context.ReadObject<", generatedCode);
 
-        Assert.DoesNotContain(
-            "FormatterRegistry<",
-            generatedCode);
+        Assert.DoesNotContain("FormatterRegistry<", generatedCode);
     }
 
     [Fact]
@@ -181,8 +171,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource(
-            "PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
         Assert.Contains("Level", generatedCode);
 

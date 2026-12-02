@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation.Strategies
@@ -17,26 +16,12 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string valueExpression
         )
         {
-            string variable = generator.GetVariableName("string");
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
 
-            code.WriteLine($"var {variable} = {valueExpression};");
-
-            if (!TypeUtilities.AllowsNull(type))
-            {
-                code.WriteLine($"if ({variable} == null)");
-
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null string\");");
-            }
-
-            code.WriteLine($"writer.Write({variable} != null);");
-
-            code.WriteLine($"if ({variable} != null)");
-
-            code.BeginBlock();
-
-            code.WriteLine($"context.WriteString(writer, {variable});");
-
-            code.EndBlock();
+            code.WriteLine(
+                $"BinaryValueCodec.WriteString("
+                    + $"writer, context, {valueExpression}, {allowsNull});"
+            );
         }
 
         public void GenerateRead(
@@ -46,13 +31,12 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string targetExpression
         )
         {
-            string nullExpression = TypeUtilities.AllowsNull(type)
-                ? "null"
-                : "throw new InvalidDataException(\"Unexpected null string\")";
+            string method = TypeUtilities.AllowsNull(type)
+                ? "ReadNullableString"
+                : "ReadRequiredString";
 
             code.WriteLine(
-                $"{targetExpression} = context.ReadBoolean(reader) "
-                    + $"? context.ReadString(reader) : {nullExpression};"
+                $"{targetExpression} = " + $"BinaryValueCodec.{method}(reader, context);"
             );
         }
     }

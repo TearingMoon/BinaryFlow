@@ -6,21 +6,16 @@ namespace BinaryFlow
 {
     public static class BinarySerializer
     {
-        private static readonly Encoding Utf8 =
-            new UTF8Encoding(false, true);
+        private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
-        public static byte[] Serialize<T>(
-            T value,
-            BinarySerializerOptions options = null)
+        public static byte[] Serialize<T>(T value, BinarySerializerOptions? options = null)
         {
-            options = options ?? BinarySerializerOptions.Default;
+            options ??= options ?? BinarySerializerOptions.Default;
 
             var context = new SerializationContext(options);
 
-            using (var stream =
-                new BoundedWriteStream(options.MaxPayloadSize))
-            using (var writer =
-                new BinaryWriter(stream, Utf8, true))
+            using (var stream = new BoundedWriteStream(options.MaxPayloadSize))
+            using (var writer = new BinaryWriter(stream, Utf8, true))
             {
                 context.WriteObject(writer, value);
 
@@ -30,9 +25,7 @@ namespace BinaryFlow
             }
         }
 
-        public static T Deserialize<T>(
-            byte[] data,
-            BinarySerializerOptions options = null)
+        public static T Deserialize<T>(byte[] data, BinarySerializerOptions? options = null)
         {
             if (data == null)
                 throw new ArgumentNullException(nameof(data));
@@ -41,8 +34,7 @@ namespace BinaryFlow
 
             if (data.Length > options.MaxPayloadSize)
             {
-                throw new InvalidDataException(
-                    "Maximum payload size exceeded");
+                throw new InvalidDataException("Maximum payload size exceeded");
             }
 
             var context = new DeserializationContext(options);
@@ -54,8 +46,7 @@ namespace BinaryFlow
 
                 if (stream.Position != stream.Length)
                 {
-                    throw new InvalidDataException(
-                        "Unexpected trailing data");
+                    throw new InvalidDataException("Unexpected trailing data");
                 }
 
                 return result;

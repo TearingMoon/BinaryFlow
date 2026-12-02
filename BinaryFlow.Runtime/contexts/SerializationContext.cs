@@ -1,59 +1,56 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Collections.Generic;
 
 namespace BinaryFlow
 {
     public sealed class SerializationContext : OperationContext
     {
-        private static readonly Encoding Utf8 =
-            new UTF8Encoding(false, true);
+        private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
-        private readonly HashSet<object> activeObjects =
-            new HashSet<object>(ReferenceEqualityComparer.Instance);
+        private readonly HashSet<object> activeObjects = new HashSet<object>(
+            ReferenceEqualityComparer.Instance
+        );
 
         public SerializationContext(BinarySerializerOptions options)
-            : base(options)
-        {
-        }
+            : base(options) { }
 
         public void WriteObject<T>(BinaryWriter writer, T value)
         {
-            bool trackReference = !typeof(T).IsValueType;
-            object reference = trackReference ? (object)value : null;
+            object? reference = null;
 
-            if (trackReference && reference == null)
+            if (!typeof(T).IsValueType)
             {
-                throw new InvalidDataException(
-                    "Unexpected null object");
-            }
+                reference = value;
 
-            if (trackReference && reference.GetType() != typeof(T))
-            {
-                throw new InvalidDataException(
-                    "Polymorphic serialization is not supported");
+                if (reference == null)
+                {
+                    throw new InvalidDataException("Unexpected null object");
+                }
+
+                if (reference.GetType() != typeof(T))
+                {
+                    throw new InvalidDataException("Polymorphic serialization is not supported");
+                }
             }
 
             EnterObject();
 
             try
             {
-                if (trackReference &&
-                    !activeObjects.Add(reference))
+                if (reference != null && !activeObjects.Add(reference))
                 {
-                    throw new InvalidDataException(
-                        "Circular reference detected");
+                    throw new InvalidDataException("Circular reference detected");
                 }
 
                 try
                 {
-                    FormatterRegistry<T>.Get()
-                        .Serialize(writer, value, this);
+                    FormatterRegistry<T>.Get().Serialize(writer, value, this);
                 }
                 finally
                 {
-                    if (trackReference)
+                    if (reference != null)
                         activeObjects.Remove(reference);
                 }
             }
@@ -67,8 +64,7 @@ namespace BinaryFlow
         {
             if (value == null)
             {
-                throw new InvalidDataException(
-                    "Unexpected null string");
+                throw new InvalidDataException("Unexpected null string");
             }
 
             int byteCount = Utf8.GetByteCount(value);
