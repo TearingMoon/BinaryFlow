@@ -7,148 +7,128 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type is INamedTypeSymbol namedType &&
-                   namedType.OriginalDefinition.MetadataName ==
-                       "HashSet`1" &&
-                   namedType.ContainingNamespace.ToDisplayString() ==
-                       "System.Collections.Generic";
+            return type is INamedTypeSymbol namedType
+                && namedType.OriginalDefinition.MetadataName == "HashSet`1"
+                && namedType.ContainingNamespace.ToDisplayString() == "System.Collections.Generic";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var setType = (INamedTypeSymbol)type;
             var elementType = setType.TypeArguments[0];
 
-            string elementName =
-                TypeUtilities.GetTypeName(elementType);
+            string elementName = TypeUtilities.GetTypeName(elementType);
 
             string set = generator.GetVariableName("set");
             string element = generator.GetVariableName("element");
 
-            builder.AppendLine(
-                $"var {set} = {valueExpression};");
+            code.WriteLine($"var {set} = {valueExpression};");
 
-            builder.AppendLine($"if ({set} == null)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({set} == null)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine("writer.Write(-1);");
+                code.WriteLine("writer.Write(-1);");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null set\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null set\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"if (!global::System.Object.ReferenceEquals(" +
-                $"{set}.Comparer, " +
-                $"global::System.Collections.Generic." +
-                $"EqualityComparer<{elementName}>.Default))");
+            code.WriteLine(
+                $"if (!global::System.Object.ReferenceEquals("
+                    + $"{set}.Comparer, "
+                    + $"global::System.Collections.Generic."
+                    + $"EqualityComparer<{elementName}>.Default))"
+            );
 
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Custom set comparers are not supported\");");
+            code.WriteLine(
+                "throw new InvalidDataException(\"Custom set comparers are not supported\");"
+            );
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({set}.Count);");
+            code.WriteLine($"context.ValidateCollectionLength({set}.Count);");
 
-            builder.AppendLine(
-                $"writer.Write({set}.Count);");
+            code.WriteLine($"writer.Write({set}.Count);");
 
-            builder.AppendLine(
-                $"foreach (var {element} in {set})");
+            code.WriteLine($"foreach (var {element} in {set})");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            generator.GenerateWrite(
-                builder,
-                elementType,
-                element);
+            generator.GenerateWrite(code, elementType, element);
 
-            builder.AppendLine("}");
-            builder.AppendLine("}");
+            code.EndBlock();
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var setType = (INamedTypeSymbol)type;
             var elementType = setType.TypeArguments[0];
 
-            string elementName =
-                TypeUtilities.GetTypeName(elementType);
+            string elementName = TypeUtilities.GetTypeName(elementType);
 
             string length = generator.GetVariableName("length");
             string set = generator.GetVariableName("set");
             string index = generator.GetVariableName("index");
             string element = generator.GetVariableName("element");
 
-            builder.AppendLine(
-                $"int {length} = reader.ReadInt32();");
+            code.WriteLine($"int {length} = reader.ReadInt32();");
 
-            builder.AppendLine($"if ({length} == -1)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({length} == -1)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine(
-                    $"{targetExpression} = null;");
+                code.WriteLine($"{targetExpression} = null;");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null set\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null set\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({length});");
+            code.WriteLine($"context.ValidateCollectionLength({length});");
 
-            builder.AppendLine(
-                $"var {set} = new " +
-                $"global::System.Collections.Generic.HashSet<{elementName}>();");
+            code.WriteLine(
+                $"var {set} = new "
+                    + $"global::System.Collections.Generic.HashSet<{elementName}>();"
+            );
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {length}; {index}++)");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"{elementName} {element};");
+            code.WriteLine($"{elementName} {element};");
 
-            generator.GenerateRead(
-                builder,
-                elementType,
-                element);
+            generator.GenerateRead(code, elementType, element);
 
-            builder.AppendLine(
-                $"if (!{set}.Add({element}))");
+            code.WriteLine($"if (!{set}.Add({element}))");
 
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Duplicate set element\");");
+            code.WriteLine("throw new InvalidDataException(\"Duplicate set element\");");
 
-            builder.AppendLine("}");
+            code.EndBlock();
 
-            builder.AppendLine(
-                $"{targetExpression} = {set};");
+            code.WriteLine($"{targetExpression} = {set};");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
     }
 }

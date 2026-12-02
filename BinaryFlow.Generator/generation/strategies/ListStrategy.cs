@@ -7,17 +7,17 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type is INamedTypeSymbol namedType &&
-                   namedType.OriginalDefinition.MetadataName == "List`1" &&
-                   namedType.ContainingNamespace.ToDisplayString() ==
-                       "System.Collections.Generic";
+            return type is INamedTypeSymbol namedType
+                && namedType.OriginalDefinition.MetadataName == "List`1"
+                && namedType.ContainingNamespace.ToDisplayString() == "System.Collections.Generic";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var listType = (INamedTypeSymbol)type;
             var elementType = listType.TypeArguments[0];
@@ -25,50 +25,44 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string list = generator.GetVariableName("list");
             string index = generator.GetVariableName("index");
 
-            builder.AppendLine($"var {list} = {valueExpression};");
+            code.WriteLine($"var {list} = {valueExpression};");
 
-            builder.AppendLine($"if ({list} == null)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({list} == null)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine("writer.Write(-1);");
+                code.WriteLine("writer.Write(-1);");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null list\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null list\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({list}.Count);");
-            
-            builder.AppendLine($"writer.Write({list}.Count);");
+            code.WriteLine($"context.ValidateCollectionLength({list}.Count);");
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {list}.Count; {index}++)");
+            code.WriteLine($"writer.Write({list}.Count);");
 
-            builder.AppendLine("{");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {list}.Count; {index}++)");
 
-            generator.GenerateWrite(
-                builder,
-                elementType,
-                $"{list}[{index}]");
+            code.BeginBlock();
 
-            builder.AppendLine("}");
-            builder.AppendLine("}");
+            generator.GenerateWrite(code, elementType, $"{list}[{index}]");
+
+            code.EndBlock();
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var listType = (INamedTypeSymbol)type;
             var elementType = listType.TypeArguments[0];
@@ -80,52 +74,46 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string index = generator.GetVariableName("index");
             string element = generator.GetVariableName("element");
 
-            builder.AppendLine($"int {length} = reader.ReadInt32();");
+            code.WriteLine($"int {length} = reader.ReadInt32();");
 
-            builder.AppendLine($"if ({length} == -1)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({length} == -1)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine($"{targetExpression} = null;");
+                code.WriteLine($"{targetExpression} = null;");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null list\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null list\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({length});");
+            code.WriteLine($"context.ValidateCollectionLength({length});");
 
-            builder.AppendLine(
-                $"var {list} = new " +
-                $"global::System.Collections.Generic.List<{elementName}>({length});");
+            code.WriteLine(
+                $"var {list} = new "
+                    + $"global::System.Collections.Generic.List<{elementName}>({length});"
+            );
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {length}; {index}++)");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            builder.AppendLine($"{elementName} {element};");
+            code.WriteLine($"{elementName} {element};");
 
-            generator.GenerateRead(
-                builder,
-                elementType,
-                element);
+            generator.GenerateRead(code, elementType, element);
 
-            builder.AppendLine($"{list}.Add({element});");
+            code.WriteLine($"{list}.Add({element});");
 
-            builder.AppendLine("}");
+            code.EndBlock();
 
-            builder.AppendLine($"{targetExpression} = {list};");
+            code.WriteLine($"{targetExpression} = {list};");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
     }
 }

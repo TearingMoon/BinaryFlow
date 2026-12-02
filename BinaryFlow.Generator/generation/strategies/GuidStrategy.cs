@@ -7,31 +7,32 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat) ==
-                "global::System.Guid";
+            return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                == "global::System.Guid";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
-            builder.AppendLine(
-                $"global::BinaryFlow.BinaryValueCodec.WriteGuid(" +
-                $"writer, {valueExpression});");
+            code.WriteLine(
+                $"global::BinaryFlow.BinaryValueCodec.WriteGuid(" + $"writer, {valueExpression});"
+            );
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
-            builder.AppendLine(
-                $"{targetExpression} = " +
-                "global::BinaryFlow.BinaryValueCodec.ReadGuid(reader);");
+            code.WriteLine(
+                $"{targetExpression} = " + "global::BinaryFlow.BinaryValueCodec.ReadGuid(reader);"
+            );
         }
     }
 }

@@ -12,51 +12,45 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var arrayType = (IArrayTypeSymbol)type;
 
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
 
-            builder.AppendLine(
-                $"var {array} = {valueExpression};");
+            code.WriteLine($"var {array} = {valueExpression};");
 
-            builder.AppendLine($"if ({array} == null)");
-            builder.AppendLine("{");
-            builder.AppendLine("writer.Write(-1);");
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({array} == null)");
+            code.BeginBlock();
+            code.WriteLine("writer.Write(-1);");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({array}.Length);");
+            code.WriteLine($"context.ValidateCollectionLength({array}.Length);");
 
-            builder.AppendLine(
-                $"writer.Write({array}.Length);");
+            code.WriteLine($"writer.Write({array}.Length);");
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {array}.Length; {index}++)");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {array}.Length; {index}++)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            generator.GenerateWrite(
-                builder,
-                arrayType.ElementType,
-                $"{array}[{index}]");
+            generator.GenerateWrite(code, arrayType.ElementType, $"{array}[{index}]");
 
-            builder.AppendLine("}");
-            builder.AppendLine("}");
+            code.EndBlock();
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var arrayType = (IArrayTypeSymbol)type;
 
@@ -64,50 +58,41 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
 
-            string elementName = TypeUtilities.GetTypeName(
-                arrayType.ElementType);
+            string elementName = TypeUtilities.GetTypeName(arrayType.ElementType);
 
-            builder.AppendLine($"int {length} = reader.ReadInt32();");
+            code.WriteLine($"int {length} = reader.ReadInt32();");
 
-            builder.AppendLine($"if ({length} == -1)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({length} == -1)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine($"{targetExpression} = null;");
+                code.WriteLine($"{targetExpression} = null;");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null array\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null array\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({length});");
+            code.WriteLine($"context.ValidateCollectionLength({length});");
 
-            builder.AppendLine(
-                $"var {array} = AllocateArray<{elementName}>({length});");
+            code.WriteLine($"var {array} = AllocateArray<{elementName}>({length});");
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {length}; {index}++)");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            generator.GenerateRead(
-                builder,
-                arrayType.ElementType,
-                $"{array}[{index}]");
+            generator.GenerateRead(code, arrayType.ElementType, $"{array}[{index}]");
 
-            builder.AppendLine("}");
+            code.EndBlock();
 
-            builder.AppendLine($"{targetExpression} = {array};");
+            code.WriteLine($"{targetExpression} = {array};");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
     }
 }

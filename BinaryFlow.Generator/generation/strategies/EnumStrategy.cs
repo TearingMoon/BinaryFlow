@@ -12,27 +12,27 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var enumType = (INamedTypeSymbol)type;
             var underlyingType = enumType.EnumUnderlyingType;
 
             string typeName = underlyingType.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat);
+                SymbolDisplayFormat.FullyQualifiedFormat
+            );
 
-            generator.GenerateWrite(
-                builder,
-                underlyingType,
-                $"({typeName})({valueExpression})");
+            generator.GenerateWrite(code, underlyingType, $"({typeName})({valueExpression})");
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var enumType = (INamedTypeSymbol)type;
             var underlyingType = enumType.EnumUnderlyingType;
@@ -40,18 +40,16 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string variable = generator.GetVariableName("enum");
 
             string underlyingName = underlyingType.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat);
+                SymbolDisplayFormat.FullyQualifiedFormat
+            );
 
-            string enumName = type.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat);
+            string enumName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-            builder.AppendLine($"{underlyingName} {variable};");
+            code.WriteLine($"{underlyingName} {variable};");
 
-            generator.GenerateRead(
-                builder, underlyingType, variable);
+            generator.GenerateRead(code, underlyingType, variable);
 
-            builder.AppendLine(
-                $"{targetExpression} = ({enumName}){variable};");
+            code.WriteLine($"{targetExpression} = ({enumName}){variable};");
         }
     }
 }

@@ -7,18 +7,17 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type is INamedTypeSymbol namedType &&
-                   namedType.OriginalDefinition.MetadataName ==
-                       "Dictionary`2" &&
-                   namedType.ContainingNamespace.ToDisplayString() ==
-                       "System.Collections.Generic";
+            return type is INamedTypeSymbol namedType
+                && namedType.OriginalDefinition.MetadataName == "Dictionary`2"
+                && namedType.ContainingNamespace.ToDisplayString() == "System.Collections.Generic";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var dictionaryType = (INamedTypeSymbol)type;
 
@@ -28,67 +27,59 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string dictionary = generator.GetVariableName("dictionary");
             string entry = generator.GetVariableName("entry");
 
-            builder.AppendLine(
-                $"var {dictionary} = {valueExpression};");
+            code.WriteLine($"var {dictionary} = {valueExpression};");
 
-            builder.AppendLine($"if ({dictionary} == null)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({dictionary} == null)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine("writer.Write(-1);");
+                code.WriteLine("writer.Write(-1);");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null dictionary\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null dictionary\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
             string keyName = TypeUtilities.GetTypeName(keyType);
 
-            builder.AppendLine(
-                $"if (!global::System.Object.ReferenceEquals(" +
-                $"{dictionary}.Comparer, " +
-                $"global::System.Collections.Generic." +
-                $"EqualityComparer<{keyName}>.Default))");
+            code.WriteLine(
+                $"if (!global::System.Object.ReferenceEquals("
+                    + $"{dictionary}.Comparer, "
+                    + $"global::System.Collections.Generic."
+                    + $"EqualityComparer<{keyName}>.Default))"
+            );
 
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Custom dictionary comparers are not supported\");");
+            code.WriteLine(
+                "throw new InvalidDataException(\"Custom dictionary comparers are not supported\");"
+            );
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({dictionary}.Count);");
+            code.WriteLine($"context.ValidateCollectionLength({dictionary}.Count);");
 
-            builder.AppendLine(
-                $"writer.Write({dictionary}.Count);");
+            code.WriteLine($"writer.Write({dictionary}.Count);");
 
-            builder.AppendLine(
-                $"foreach (var {entry} in {dictionary})");
+            code.WriteLine($"foreach (var {entry} in {dictionary})");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            generator.GenerateWrite(
-                builder,
-                keyType,
-                $"{entry}.Key");
+            generator.GenerateWrite(code, keyType, $"{entry}.Key");
 
-            generator.GenerateWrite(
-                builder,
-                valueType,
-                $"{entry}.Value");
+            generator.GenerateWrite(code, valueType, $"{entry}.Value");
 
-            builder.AppendLine("}");
-            builder.AppendLine("}");
+            code.EndBlock();
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var dictionaryType = (INamedTypeSymbol)type;
 
@@ -104,74 +95,61 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string key = generator.GetVariableName("key");
             string value = generator.GetVariableName("value");
 
-            builder.AppendLine($"int {length} = reader.ReadInt32();");
+            code.WriteLine($"int {length} = reader.ReadInt32();");
 
-            builder.AppendLine($"if ({length} == -1)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({length} == -1)");
+            code.BeginBlock();
 
             if (TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine($"{targetExpression} = null;");
+                code.WriteLine($"{targetExpression} = null;");
             }
             else
             {
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null dictionary\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null dictionary\");");
             }
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.ValidateCollectionLength({length});");
+            code.WriteLine($"context.ValidateCollectionLength({length});");
 
-            builder.AppendLine(
-                $"var {dictionary} = new " +
-                $"global::System.Collections.Generic.Dictionary" +
-                $"<{keyName}, {valueName}>({length});");
+            code.WriteLine(
+                $"var {dictionary} = new "
+                    + $"global::System.Collections.Generic.Dictionary"
+                    + $"<{keyName}, {valueName}>({length});"
+            );
 
-            builder.AppendLine(
-                $"for (int {index} = 0; " +
-                $"{index} < {length}; {index}++)");
+            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            builder.AppendLine($"{keyName} {key};");
-            builder.AppendLine($"{valueName} {value};");
+            code.WriteLine($"{keyName} {key};");
+            code.WriteLine($"{valueName} {value};");
 
-            generator.GenerateRead(
-                builder,
-                keyType,
-                key);
+            generator.GenerateRead(code, keyType, key);
 
-            generator.GenerateRead(
-                builder,
-                valueType,
-                value);
+            generator.GenerateRead(code, valueType, value);
 
             if (keyType.IsReferenceType)
             {
-                builder.AppendLine($"if ({key} == null)");
+                code.WriteLine($"if ({key} == null)");
 
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Null dictionary key\");");
+                code.WriteLine("throw new InvalidDataException(\"Null dictionary key\");");
             }
 
-            builder.AppendLine(
-                $"if ({dictionary}.ContainsKey({key}))");
+            code.WriteLine($"if ({dictionary}.ContainsKey({key}))");
 
-            builder.AppendLine(
-                "throw new InvalidDataException(\"Duplicate dictionary key\");");
+            code.WriteLine("throw new InvalidDataException(\"Duplicate dictionary key\");");
 
-            builder.AppendLine(
-                $"{dictionary}.Add({key}, {value});");
+            code.WriteLine($"{dictionary}.Add({key}, {value});");
 
-            builder.AppendLine("}");
+            code.EndBlock();
 
-            builder.AppendLine($"{targetExpression} = {dictionary};");
+            code.WriteLine($"{targetExpression} = {dictionary};");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
     }
 }

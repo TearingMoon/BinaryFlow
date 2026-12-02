@@ -7,30 +7,30 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat) ==
-                "global::System.TimeSpan";
+            return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                == "global::System.TimeSpan";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
-            builder.AppendLine(
-                $"writer.Write(({valueExpression}).Ticks);");
+            code.WriteLine($"writer.Write(({valueExpression}).Ticks);");
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
-            builder.AppendLine(
-                $"{targetExpression} = " +
-                "new global::System.TimeSpan(reader.ReadInt64());");
+            code.WriteLine(
+                $"{targetExpression} = " + "new global::System.TimeSpan(reader.ReadInt64());"
+            );
         }
     }
 }

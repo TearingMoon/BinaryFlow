@@ -7,44 +7,40 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type is INamedTypeSymbol namedType &&
-                   namedType.OriginalDefinition.SpecialType ==
-                       SpecialType.System_Nullable_T;
+            return type is INamedTypeSymbol namedType
+                && namedType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
             var nullableType = (INamedTypeSymbol)type;
             var underlyingType = nullableType.TypeArguments[0];
 
             string variable = generator.GetVariableName("nullable");
 
-            builder.AppendLine(
-                $"var {variable} = {valueExpression};");
+            code.WriteLine($"var {variable} = {valueExpression};");
 
-            builder.AppendLine(
-                $"writer.Write({variable}.HasValue);");
+            code.WriteLine($"writer.Write({variable}.HasValue);");
 
-            builder.AppendLine($"if ({variable}.HasValue)");
-            builder.AppendLine("{");
+            code.WriteLine($"if ({variable}.HasValue)");
+            code.BeginBlock();
 
-            generator.GenerateWrite(
-                builder,
-                underlyingType,
-                $"{variable}.Value");
+            generator.GenerateWrite(code, underlyingType, $"{variable}.Value");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
             var nullableType = (INamedTypeSymbol)type;
             var underlyingType = nullableType.TypeArguments[0];
@@ -52,26 +48,22 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string variable = generator.GetVariableName("nullable");
             string typeName = TypeUtilities.GetTypeName(underlyingType);
 
-            builder.AppendLine("if (context.ReadBoolean(reader))");
-            builder.AppendLine("{");
+            code.WriteLine("if (context.ReadBoolean(reader))");
+            code.BeginBlock();
 
-            builder.AppendLine($"{typeName} {variable};");
+            code.WriteLine($"{typeName} {variable};");
 
-            generator.GenerateRead(
-                builder,
-                underlyingType,
-                variable);
+            generator.GenerateRead(code, underlyingType, variable);
 
-            builder.AppendLine(
-                $"{targetExpression} = {variable};");
+            code.WriteLine($"{targetExpression} = {variable};");
 
-            builder.AppendLine("}");
-            builder.AppendLine("else");
-            builder.AppendLine("{");
+            code.EndBlock();
+            code.WriteLine("else");
+            code.BeginBlock();
 
-            builder.AppendLine($"{targetExpression} = null;");
+            code.WriteLine($"{targetExpression} = null;");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
     }
 }

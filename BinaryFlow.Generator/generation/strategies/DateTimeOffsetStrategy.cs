@@ -7,31 +7,34 @@ namespace BinaryFlow.Generator.Generation.Strategies
     {
         public bool CanHandle(ITypeSymbol type)
         {
-            return type.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat) ==
-                "global::System.DateTimeOffset";
+            return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                == "global::System.DateTimeOffset";
         }
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
-            builder.AppendLine(
-                $"global::BinaryFlow.BinaryValueCodec.WriteDateTimeOffset(" +
-                $"writer, {valueExpression});");
+            code.WriteLine(
+                $"global::BinaryFlow.BinaryValueCodec.WriteDateTimeOffset("
+                    + $"writer, {valueExpression});"
+            );
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
-            builder.AppendLine(
-                $"{targetExpression} = " +
-                $"global::BinaryFlow.BinaryValueCodec.ReadDateTimeOffset(reader);");
+            code.WriteLine(
+                $"{targetExpression} = "
+                    + $"global::BinaryFlow.BinaryValueCodec.ReadDateTimeOffset(reader);"
+            );
         }
     }
 }

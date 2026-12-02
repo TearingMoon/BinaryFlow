@@ -1,7 +1,7 @@
 using System;
 using System.Text;
-using Microsoft.CodeAnalysis;
 using BinaryFlow.Generator.Generation.Strategies;
+using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation
 {
@@ -26,7 +26,7 @@ namespace BinaryFlow.Generator.Generation
                 new ListStrategy(),
                 new DictionaryStrategy(),
                 new HashSetStrategy(),
-                new ObjectStrategy()
+                new ObjectStrategy(),
             };
         }
 
@@ -38,26 +38,41 @@ namespace BinaryFlow.Generator.Generation
                     return strategy;
             }
 
-            throw new NotSupportedException(
-                $"Unsupported type: {type.ToDisplayString()}");
+            throw new NotSupportedException($"Unsupported type: {type.ToDisplayString()}");
         }
 
-        public void GenerateWrite(
-            StringBuilder builder,
-            ITypeSymbol type,
-            string valueExpression)
+        public void GenerateWrite(CodeWriter code, ITypeSymbol type, string valueExpression)
         {
-            Resolve(type).GenerateWrite(
-                this, builder, type, valueExpression);
+            int initialIndentation = code.IndentationLevel;
+            var strategy = Resolve(type);
+            strategy.GenerateWrite(this, code, type, valueExpression);
+
+            if (code.IndentationLevel != initialIndentation)
+            {
+                throw new InvalidOperationException(
+                    $"{strategy.GetType().Name}.GenerateWrite "
+                        + $"produced unbalanced code blocks for type '{type}'. "
+                        + $"Expected indentation: {initialIndentation}, "
+                        + $"actual: {code.IndentationLevel}."
+                );
+            }
         }
 
-        public void GenerateRead(
-            StringBuilder builder,
-            ITypeSymbol type,
-            string targetExpression)
+        public void GenerateRead(CodeWriter code, ITypeSymbol type, string targetExpression)
         {
-            Resolve(type).GenerateRead(
-                this, builder, type, targetExpression);
+            int initialIndentation = code.IndentationLevel;
+            var strategy = Resolve(type);
+            strategy.GenerateRead(this, code, type, targetExpression);
+
+            if (code.IndentationLevel != initialIndentation)
+            {
+                throw new InvalidOperationException(
+                    $"{strategy.GetType().Name}.GenerateRead "
+                        + $"produced unbalanced code blocks for type '{type}'. "
+                        + $"Expected indentation: {initialIndentation}, "
+                        + $"actual: {code.IndentationLevel}."
+                );
+            }
         }
 
         public string GetVariableName(string prefix)
@@ -65,16 +80,14 @@ namespace BinaryFlow.Generator.Generation
             return $"__{prefix}_{variableCounter++}";
         }
 
-        public bool TryValidateType(
-            ITypeSymbol type,
-            out string error)
+        public bool TryValidateType(ITypeSymbol type, out string error)
         {
-            var builder = new StringBuilder();
+            var code = new CodeWriter(new StringBuilder());
 
             try
             {
-                GenerateWrite(builder, type, "__testValue");
-                GenerateRead(builder, type, "__testTarget");
+                GenerateWrite(code, type, "__testValue");
+                GenerateRead(code, type, "__testTarget");
 
                 error = string.Empty;
 

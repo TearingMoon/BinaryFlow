@@ -1,5 +1,5 @@
-using Microsoft.CodeAnalysis;
 using System.Text;
+using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation.Strategies
 {
@@ -9,14 +9,16 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
         void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression);
+            string valueExpression
+        );
 
         void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression);
+            string targetExpression
+        );
     }
 }

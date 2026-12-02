@@ -12,53 +12,48 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
-            string variable =
-                generator.GetVariableName("string");
+            string variable = generator.GetVariableName("string");
 
-            builder.AppendLine(
-                $"var {variable} = {valueExpression};");
+            code.WriteLine($"var {variable} = {valueExpression};");
 
             if (!TypeUtilities.AllowsNull(type))
             {
-                builder.AppendLine(
-                    $"if ({variable} == null)");
+                code.WriteLine($"if ({variable} == null)");
 
-                builder.AppendLine(
-                    "throw new InvalidDataException(\"Unexpected null string\");");
+                code.WriteLine("throw new InvalidDataException(\"Unexpected null string\");");
             }
 
-            builder.AppendLine(
-                $"writer.Write({variable} != null);");
+            code.WriteLine($"writer.Write({variable} != null);");
 
-            builder.AppendLine(
-                $"if ({variable} != null)");
+            code.WriteLine($"if ({variable} != null)");
 
-            builder.AppendLine("{");
+            code.BeginBlock();
 
-            builder.AppendLine(
-                $"context.WriteString(writer, {variable});");
+            code.WriteLine($"context.WriteString(writer, {variable});");
 
-            builder.AppendLine("}");
+            code.EndBlock();
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
-            string nullExpression =
-                TypeUtilities.AllowsNull(type)
-                    ? "null"
-                    : "throw new InvalidDataException(\"Unexpected null string\")";
+            string nullExpression = TypeUtilities.AllowsNull(type)
+                ? "null"
+                : "throw new InvalidDataException(\"Unexpected null string\")";
 
-            builder.AppendLine(
-                $"{targetExpression} = context.ReadBoolean(reader) " +
-                $"? context.ReadString(reader) : {nullExpression};");
+            code.WriteLine(
+                $"{targetExpression} = context.ReadBoolean(reader) "
+                    + $"? context.ReadString(reader) : {nullExpression};"
+            );
         }
     }
 }

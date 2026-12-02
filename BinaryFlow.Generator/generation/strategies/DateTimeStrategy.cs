@@ -12,24 +12,28 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
         public void GenerateWrite(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string valueExpression)
+            string valueExpression
+        )
         {
-            builder.AppendLine(
-                $"global::BinaryFlow.BinaryValueCodec.WriteDateTime(" +
-                $"writer, {valueExpression});");
+            code.WriteLine(
+                $"global::BinaryFlow.BinaryValueCodec.WriteDateTime("
+                    + $"writer, {valueExpression});"
+            );
         }
 
         public void GenerateRead(
             SerializationCodeGenerator generator,
-            StringBuilder builder,
+            CodeWriter code,
             ITypeSymbol type,
-            string targetExpression)
+            string targetExpression
+        )
         {
-            builder.AppendLine(
-                $"{targetExpression} = " +
-                $"global::BinaryFlow.BinaryValueCodec.ReadDateTime(reader);");
+            code.WriteLine(
+                $"{targetExpression} = "
+                    + $"global::BinaryFlow.BinaryValueCodec.ReadDateTime(reader);"
+            );
         }
     }
 }
