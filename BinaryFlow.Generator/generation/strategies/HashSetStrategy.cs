@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation.Strategies
@@ -22,47 +21,27 @@ namespace BinaryFlow.Generator.Generation.Strategies
             var setType = (INamedTypeSymbol)type;
             var elementType = setType.TypeArguments[0];
 
-            string elementName = TypeUtilities.GetTypeName(elementType);
-
             string set = generator.GetVariableName("set");
             string element = generator.GetVariableName("element");
 
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
+
             code.WriteLine($"var {set} = {valueExpression};");
 
-            code.WriteLine($"if ({set} == null)");
-            code.BeginBlock();
+            code.BeginBlock($"if ({set} != null)");
 
-            if (TypeUtilities.AllowsNull(type))
-            {
-                code.WriteLine("writer.Write(-1);");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null set\");");
-            }
+            code.WriteLine($"BinaryCollectionCodec.ValidateComparer({set}.Comparer);");
 
             code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
 
             code.WriteLine(
-                $"if (!global::System.Object.ReferenceEquals("
-                    + $"{set}.Comparer, "
-                    + $"global::System.Collections.Generic."
-                    + $"EqualityComparer<{elementName}>.Default))"
+                $"BinaryCollectionCodec.WriteLength("
+                    + $"writer, context, {set}?.Count ?? -1, {allowsNull});"
             );
 
-            code.WriteLine(
-                "throw new InvalidDataException(\"Custom set comparers are not supported\");"
-            );
+            code.BeginBlock($"if ({set} != null)");
 
-            code.WriteLine($"context.ValidateCollectionLength({set}.Count);");
-
-            code.WriteLine($"writer.Write({set}.Count);");
-
-            code.WriteLine($"foreach (var {element} in {set})");
-
-            code.BeginBlock();
+            code.BeginBlock($"foreach (var {element} in {set})");
 
             generator.GenerateWrite(code, elementType, element);
 
@@ -87,48 +66,46 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string index = generator.GetVariableName("index");
             string element = generator.GetVariableName("element");
 
-            code.WriteLine($"int {length} = reader.ReadInt32();");
+            bool allowsNull = TypeUtilities.AllowsNull(type);
 
-            code.WriteLine($"if ({length} == -1)");
-            code.BeginBlock();
+            code.WriteLine(
+                $"int {length} = BinaryCollectionCodec.ReadLength("
+                    + $"reader, context, {(allowsNull ? "true" : "false")});"
+            );
 
-            if (TypeUtilities.AllowsNull(type))
+            if (allowsNull)
             {
+                code.BeginBlock($"if ({length} == BinaryCollectionCodec.NullLength)");
+
                 code.WriteLine($"{targetExpression} = null;");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null set\");");
-            }
 
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
+                code.EndBlock();
 
-            code.WriteLine($"context.ValidateCollectionLength({length});");
+                code.BeginBlock("else");
+            }
 
             code.WriteLine(
                 $"var {set} = new "
                     + $"global::System.Collections.Generic.HashSet<{elementName}>();"
             );
 
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
             code.WriteLine($"{elementName} {element};");
 
             generator.GenerateRead(code, elementType, element);
 
-            code.WriteLine($"if (!{set}.Add({element}))");
+            code.BeginBlock($"if (!{set}.Add({element}))");
 
-            code.WriteLine("throw new InvalidDataException(\"Duplicate set element\");");
+            code.WriteLine("throw new InvalidDataException(\"Duplicate HashSet element\");");
 
+            code.EndBlock();
             code.EndBlock();
 
             code.WriteLine($"{targetExpression} = {set};");
 
-            code.EndBlock();
+            if (allowsNull)
+                code.EndBlock();
         }
     }
 }

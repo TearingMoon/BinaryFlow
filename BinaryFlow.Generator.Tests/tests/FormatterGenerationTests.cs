@@ -85,7 +85,7 @@ public sealed class FormatterGenerationTests
     }
 
     [Fact]
-    public void ListProperty_UsesCollectionValidation()
+    public void ListProperty_UsesCollectionCodec()
     {
         const string source = """
             using BinaryFlow;
@@ -104,11 +104,9 @@ public sealed class FormatterGenerationTests
 
         string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
 
-        int validations =
-            generatedCode.Split("context.ValidateCollectionLength(", StringSplitOptions.None).Length
-            - 1;
+        Assert.Contains("BinaryCollectionCodec.WriteLength(writer, context,", generatedCode);
 
-        Assert.Equal(2, validations);
+        Assert.Contains("BinaryCollectionCodec.ReadLength(reader, context,", generatedCode);
     }
 
     [Fact]

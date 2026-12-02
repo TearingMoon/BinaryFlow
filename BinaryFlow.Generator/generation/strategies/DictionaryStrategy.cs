@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation.Strategies
@@ -25,50 +24,30 @@ namespace BinaryFlow.Generator.Generation.Strategies
             var valueType = dictionaryType.TypeArguments[1];
 
             string dictionary = generator.GetVariableName("dictionary");
-            string entry = generator.GetVariableName("entry");
+            string pair = generator.GetVariableName("pair");
+
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
 
             code.WriteLine($"var {dictionary} = {valueExpression};");
 
-            code.WriteLine($"if ({dictionary} == null)");
-            code.BeginBlock();
+            code.BeginBlock($"if ({dictionary} != null)");
 
-            if (TypeUtilities.AllowsNull(type))
-            {
-                code.WriteLine("writer.Write(-1);");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null dictionary\");");
-            }
+            code.WriteLine($"BinaryCollectionCodec.ValidateComparer({dictionary}.Comparer);");
 
             code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
-
-            string keyName = TypeUtilities.GetTypeName(keyType);
 
             code.WriteLine(
-                $"if (!global::System.Object.ReferenceEquals("
-                    + $"{dictionary}.Comparer, "
-                    + $"global::System.Collections.Generic."
-                    + $"EqualityComparer<{keyName}>.Default))"
+                $"BinaryCollectionCodec.WriteLength("
+                    + $"writer, context, {dictionary}?.Count ?? -1, {allowsNull});"
             );
 
-            code.WriteLine(
-                "throw new InvalidDataException(\"Custom dictionary comparers are not supported\");"
-            );
+            code.BeginBlock($"if ({dictionary} != null)");
 
-            code.WriteLine($"context.ValidateCollectionLength({dictionary}.Count);");
+            code.BeginBlock($"foreach (var {pair} in {dictionary})");
 
-            code.WriteLine($"writer.Write({dictionary}.Count);");
+            generator.GenerateWrite(code, keyType, $"{pair}.Key");
 
-            code.WriteLine($"foreach (var {entry} in {dictionary})");
-
-            code.BeginBlock();
-
-            generator.GenerateWrite(code, keyType, $"{entry}.Key");
-
-            generator.GenerateWrite(code, valueType, $"{entry}.Value");
+            generator.GenerateWrite(code, valueType, $"{pair}.Value");
 
             code.EndBlock();
             code.EndBlock();
@@ -89,59 +68,49 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string keyName = TypeUtilities.GetTypeName(keyType);
             string valueName = TypeUtilities.GetTypeName(valueType);
 
-            string dictionary = generator.GetVariableName("dictionary");
             string length = generator.GetVariableName("length");
+            string dictionary = generator.GetVariableName("dictionary");
             string index = generator.GetVariableName("index");
             string key = generator.GetVariableName("key");
             string value = generator.GetVariableName("value");
 
-            code.WriteLine($"int {length} = reader.ReadInt32();");
+            bool allowsNull = TypeUtilities.AllowsNull(type);
 
-            code.WriteLine($"if ({length} == -1)");
-            code.BeginBlock();
+            code.WriteLine(
+                $"int {length} = BinaryCollectionCodec.ReadLength("
+                    + $"reader, context, {(allowsNull ? "true" : "false")});"
+            );
 
-            if (TypeUtilities.AllowsNull(type))
+            if (allowsNull)
             {
+                code.BeginBlock($"if ({length} == BinaryCollectionCodec.NullLength)");
+
                 code.WriteLine($"{targetExpression} = null;");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null dictionary\");");
-            }
 
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
+                code.EndBlock();
 
-            code.WriteLine($"context.ValidateCollectionLength({length});");
+                code.BeginBlock("else");
+            }
 
             code.WriteLine(
                 $"var {dictionary} = new "
-                    + $"global::System.Collections.Generic.Dictionary"
-                    + $"<{keyName}, {valueName}>({length});"
+                    + $"global::System.Collections.Generic."
+                    + $"Dictionary<{keyName}, {valueName}>({length});"
             );
 
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
             code.WriteLine($"{keyName} {key};");
             code.WriteLine($"{valueName} {value};");
 
             generator.GenerateRead(code, keyType, key);
-
             generator.GenerateRead(code, valueType, value);
 
-            if (keyType.IsReferenceType)
-            {
-                code.WriteLine($"if ({key} == null)");
-
-                code.WriteLine("throw new InvalidDataException(\"Null dictionary key\");");
-            }
-
-            code.WriteLine($"if ({dictionary}.ContainsKey({key}))");
+            code.BeginBlock($"if ({dictionary}.ContainsKey({key}))");
 
             code.WriteLine("throw new InvalidDataException(\"Duplicate dictionary key\");");
+
+            code.EndBlock();
 
             code.WriteLine($"{dictionary}.Add({key}, {value});");
 
@@ -149,7 +118,8 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
             code.WriteLine($"{targetExpression} = {dictionary};");
 
-            code.EndBlock();
+            if (allowsNull)
+                code.EndBlock();
         }
     }
 }

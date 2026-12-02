@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace BinaryFlow.Generator.Generation.Strategies
@@ -25,31 +24,18 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string list = generator.GetVariableName("list");
             string index = generator.GetVariableName("index");
 
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
+
             code.WriteLine($"var {list} = {valueExpression};");
 
-            code.WriteLine($"if ({list} == null)");
-            code.BeginBlock();
+            code.WriteLine(
+                $"BinaryCollectionCodec.WriteLength("
+                    + $"writer, context, {list}?.Count ?? -1, {allowsNull});"
+            );
 
-            if (TypeUtilities.AllowsNull(type))
-            {
-                code.WriteLine("writer.Write(-1);");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null list\");");
-            }
+            code.BeginBlock($"if ({list} != null)");
 
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
-
-            code.WriteLine($"context.ValidateCollectionLength({list}.Count);");
-
-            code.WriteLine($"writer.Write({list}.Count);");
-
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {list}.Count; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {list}.Count; {index}++)");
 
             generator.GenerateWrite(code, elementType, $"{list}[{index}]");
 
@@ -74,34 +60,30 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string index = generator.GetVariableName("index");
             string element = generator.GetVariableName("element");
 
-            code.WriteLine($"int {length} = reader.ReadInt32();");
+            bool allowsNull = TypeUtilities.AllowsNull(type);
 
-            code.WriteLine($"if ({length} == -1)");
-            code.BeginBlock();
+            code.WriteLine(
+                $"int {length} = BinaryCollectionCodec.ReadLength("
+                    + $"reader, context, {(allowsNull ? "true" : "false")});"
+            );
 
-            if (TypeUtilities.AllowsNull(type))
+            if (allowsNull)
             {
+                code.BeginBlock($"if ({length} == BinaryCollectionCodec.NullLength)");
+
                 code.WriteLine($"{targetExpression} = null;");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null list\");");
-            }
 
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
+                code.EndBlock();
 
-            code.WriteLine($"context.ValidateCollectionLength({length});");
+                code.BeginBlock("else");
+            }
 
             code.WriteLine(
                 $"var {list} = new "
                     + $"global::System.Collections.Generic.List<{elementName}>({length});"
             );
 
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
             code.WriteLine($"{elementName} {element};");
 
@@ -113,7 +95,8 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
             code.WriteLine($"{targetExpression} = {list};");
 
-            code.EndBlock();
+            if (allowsNull)
+                code.EndBlock();
         }
     }
 }

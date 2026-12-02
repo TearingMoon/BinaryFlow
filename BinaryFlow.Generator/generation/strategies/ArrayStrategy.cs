@@ -22,22 +22,18 @@ namespace BinaryFlow.Generator.Generation.Strategies
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
 
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
+
             code.WriteLine($"var {array} = {valueExpression};");
 
-            code.WriteLine($"if ({array} == null)");
-            code.BeginBlock();
-            code.WriteLine("writer.Write(-1);");
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
+            code.WriteLine(
+                $"BinaryCollectionCodec.WriteLength("
+                    + $"writer, context, {array}?.Length ?? -1, {allowsNull});"
+            );
 
-            code.WriteLine($"context.ValidateCollectionLength({array}.Length);");
+            code.BeginBlock($"if ({array} != null)");
 
-            code.WriteLine($"writer.Write({array}.Length);");
-
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {array}.Length; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {array}.Length; {index}++)");
 
             generator.GenerateWrite(code, arrayType.ElementType, $"{array}[{index}]");
 
@@ -60,31 +56,27 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
             string elementName = TypeUtilities.GetTypeName(arrayType.ElementType);
 
-            code.WriteLine($"int {length} = reader.ReadInt32();");
+            bool allowsNull = TypeUtilities.AllowsNull(type);
 
-            code.WriteLine($"if ({length} == -1)");
-            code.BeginBlock();
+            code.WriteLine(
+                $"int {length} = BinaryCollectionCodec.ReadLength("
+                    + $"reader, context, {(allowsNull ? "true" : "false")});"
+            );
 
-            if (TypeUtilities.AllowsNull(type))
+            if (allowsNull)
             {
+                code.BeginBlock($"if ({length} == BinaryCollectionCodec.NullLength)");
+
                 code.WriteLine($"{targetExpression} = null;");
-            }
-            else
-            {
-                code.WriteLine("throw new InvalidDataException(\"Unexpected null array\");");
-            }
 
-            code.EndBlock();
-            code.WriteLine("else");
-            code.BeginBlock();
+                code.EndBlock();
 
-            code.WriteLine($"context.ValidateCollectionLength({length});");
+                code.BeginBlock("else");
+            }
 
             code.WriteLine($"var {array} = AllocateArray<{elementName}>({length});");
 
-            code.WriteLine($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
-
-            code.BeginBlock();
+            code.BeginBlock($"for (int {index} = 0; " + $"{index} < {length}; {index}++)");
 
             generator.GenerateRead(code, arrayType.ElementType, $"{array}[{index}]");
 
@@ -92,7 +84,8 @@ namespace BinaryFlow.Generator.Generation.Strategies
 
             code.WriteLine($"{targetExpression} = {array};");
 
-            code.EndBlock();
+            if (allowsNull)
+                code.EndBlock();
         }
     }
 }
