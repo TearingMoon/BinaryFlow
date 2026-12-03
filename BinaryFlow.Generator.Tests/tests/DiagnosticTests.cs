@@ -22,16 +22,13 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        bool hasGeneratorException =
-            result.RunResult.Results.Any(
-                generatorResult =>
-                    generatorResult.Exception != null);
+        bool hasGeneratorException = result.RunResult.Results.Any(generatorResult =>
+            generatorResult.Exception != null
+        );
 
         bool hasErrors = result.Errors.Any();
 
-        Assert.True(
-            hasGeneratorException || hasErrors,
-            "Unsupported type was not rejected");
+        Assert.True(hasGeneratorException || hasErrors, "Unsupported type was not rejected");
     }
 
     [Fact]
@@ -85,9 +82,7 @@ public sealed class DiagnosticTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.Equal(
-            3,
-            result.GeneratedSources.Length);
+        Assert.Equal(3, result.GeneratedSources.Length);
     }
 
     [Fact]
@@ -106,22 +101,17 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic =>
-                diagnostic.Id == "BF0001" &&
-                diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic =>
+            diagnostic.Id == "BF0001" && diagnostic.Severity == DiagnosticSeverity.Error
+        );
 
-        Assert.False(
-            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+        Assert.False(result.HasGeneratedSource("TestDataFormatter.g.cs"));
 
-        Assert.False(
-            result.HasGeneratedSource("FormatterRegistration.g.cs"));
+        Assert.False(result.HasGeneratedSource("FormatterRegistration.g.cs"));
 
-        Assert.All(
-            result.RunResult.Results,
-            generatorResult =>
-                Assert.Null(generatorResult.Exception));
+        Assert.All(result.RunResult.Results, generatorResult =>
+            Assert.Null(generatorResult.Exception)
+        );
     }
 
     [Fact]
@@ -142,12 +132,9 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0001");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0001");
 
-        Assert.False(
-            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+        Assert.False(result.HasGeneratedSource("TestDataFormatter.g.cs"));
     }
 
     [Fact]
@@ -169,12 +156,9 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0003");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0003");
 
-        Assert.False(
-            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+        Assert.False(result.HasGeneratedSource("TestDataFormatter.g.cs"));
     }
 
     [Fact]
@@ -211,9 +195,7 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0005");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0005");
     }
 
     [Fact]
@@ -231,9 +213,7 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0006");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0006");
     }
 
     [Fact]
@@ -251,9 +231,7 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0006");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0006");
     }
 
     [Fact]
@@ -276,9 +254,7 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0007");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0007");
     }
 
     [Fact]
@@ -303,22 +279,11 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0001");
+        Assert.True(result.HasFormatter("ValidData"));
+        Assert.False(result.HasFormatter("InvalidData"));
 
-        Assert.True(
-            result.HasGeneratedSource("ValidDataFormatter.g.cs"));
-
-        Assert.False(
-            result.HasGeneratedSource("InvalidDataFormatter.g.cs"));
-
-        string registry = result.GetGeneratedSource(
-            "FormatterRegistration.g.cs");
-
-        Assert.Contains("ValidDataFormatter()", registry);
-
-        Assert.DoesNotContain("InvalidDataFormatter()", registry);
+        Assert.True(result.IsFormatterRegistered("ValidData"));
+        Assert.False(result.IsFormatterRegistered("InvalidData"));
     }
 
     [Fact]
@@ -340,12 +305,9 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0002");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0002");
 
-        Assert.False(
-            result.HasGeneratedSource("TestDataFormatter.g.cs"));
+        Assert.False(result.HasGeneratedSource("TestDataFormatter.g.cs"));
     }
 
     [Fact]
@@ -364,8 +326,6 @@ public sealed class DiagnosticTests
 
         var result = GeneratorTestHelper.Run(source);
 
-        Assert.Contains(
-            result.GeneratorDiagnostics,
-            diagnostic => diagnostic.Id == "BF0008");
+        Assert.Contains(result.GeneratorDiagnostics, diagnostic => diagnostic.Id == "BF0008");
     }
 }

@@ -23,9 +23,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        var formatter = result.OutputCompilation.GetTypeByMetadataName(
-            "BinaryFlow.Generated.PlayerDataFormatter"
-        );
+        var formatter = result.GetFormatterSymbol("PlayerData");
 
         Assert.NotNull(formatter);
 
@@ -52,7 +50,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetFormatterSource("PlayerData");
 
         Assert.Contains("writer.Write(", generatedCode);
         Assert.Contains("reader.ReadInt32()", generatedCode);
@@ -75,7 +73,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetFormatterSource("PlayerData");
 
         Assert.Contains("BinaryValueCodec.WriteString(writer, context,", generatedCode);
 
@@ -102,7 +100,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetFormatterSource("PlayerData");
 
         Assert.Contains("BinaryCollectionCodec.WriteLength(writer, context,", generatedCode);
 
@@ -132,7 +130,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetFormatterSource("PlayerData");
 
         Assert.Contains("context.WriteObject<", generatedCode);
         Assert.Contains("context.ReadObject<", generatedCode);
@@ -169,7 +167,7 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetGeneratedSource("PlayerDataFormatter.g.cs");
+        string generatedCode = result.GetFormatterSource("PlayerData");
 
         Assert.Contains("Level", generatedCode);
 

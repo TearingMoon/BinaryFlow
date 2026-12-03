@@ -22,8 +22,7 @@ public sealed class AttributeDetectionTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.True(
-            result.HasGeneratedSource("PlayerDataFormatter.g.cs"));
+        Assert.True(result.HasFormatter("PlayerData"));
     }
 
     [Fact]
@@ -71,14 +70,11 @@ public sealed class AttributeDetectionTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.True(
-            result.HasGeneratedSource("PlayerDataFormatter.g.cs"));
+        Assert.True(result.HasFormatter("PlayerData"));
 
-        Assert.True(
-            result.HasGeneratedSource("WeaponDataFormatter.g.cs"));
+        Assert.True(result.HasFormatter("WeaponData"));
 
-        Assert.False(
-            result.HasGeneratedSource("IgnoredDataFormatter.g.cs"));
+        Assert.False(result.HasFormatter("IgnoredData"));
 
         Assert.Equal(3, result.GeneratedSources.Length);
     }
@@ -98,8 +94,7 @@ public sealed class AttributeDetectionTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.True(
-            result.HasGeneratedSource("PlayerDataFormatter.g.cs"));
+        Assert.True(result.HasFormatter("PlayerData"));
     }
 
     [Fact]

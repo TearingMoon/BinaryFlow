@@ -1,3 +1,4 @@
+using System.Linq;
 using BinaryFlow.Generator.Tests.Infrastructure;
 using Microsoft.CodeAnalysis;
 using Xunit;
@@ -23,9 +24,9 @@ public sealed class RegistryGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.True(
-            result.HasGeneratedSource(
-                "FormatterRegistration.g.cs"));
+        Assert.True(result.HasRegistry());
+        Assert.True(result.HasFormatter("PlayerData"));
+        Assert.True(result.IsFormatterRegistered("PlayerData"));
     }
 
     [Fact]
@@ -42,9 +43,9 @@ public sealed class RegistryGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        Assert.False(
-            result.HasGeneratedSource(
-                "FormatterRegistration.g.cs"));
+        Assert.False(result.HasRegistry());
+        Assert.False(result.HasFormatter("PlayerData"));
+        Assert.False(result.IsFormatterRegistered("PlayerData"));
     }
 
     [Fact]
@@ -70,11 +71,13 @@ public sealed class RegistryGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string registry = result.GetGeneratedSource(
-            "FormatterRegistration.g.cs");
+        Assert.True(result.HasRegistry());
 
-        Assert.Contains("PlayerDataFormatter()", registry);
-        Assert.Contains("WeaponDataFormatter()", registry);
+        Assert.True(result.HasFormatter("PlayerData"));
+        Assert.True(result.HasFormatter("WeaponData"));
+
+        Assert.True(result.IsFormatterRegistered("PlayerData"));
+        Assert.True(result.IsFormatterRegistered("WeaponData"));
     }
 
     [Fact]
@@ -94,25 +97,24 @@ public sealed class RegistryGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        var registry = result.OutputCompilation
-            .GetTypeByMetadataName(
-                "BinaryFlow.Generated.FormatterRegistration");
+        Assert.True(result.HasRegistry());
+
+        var registry = result.OutputCompilation.GetTypeByMetadataName(
+            "BinaryFlow.Generated.FormatterRegistration"
+        );
 
         Assert.NotNull(registry);
+        Assert.True(registry.IsStatic);
 
-        var initializer = registry
-            .GetMembers("Initialize")
-            .OfType<IMethodSymbol>()
-            .Single();
+        var initializer = Assert.Single(registry.GetMembers("Initialize").OfType<IMethodSymbol>());
 
         Assert.True(initializer.IsStatic);
         Assert.True(initializer.ReturnsVoid);
         Assert.Empty(initializer.Parameters);
 
-        Assert.Contains(
-            initializer.GetAttributes(),
-            attribute =>
-                attribute.AttributeClass?.ToDisplayString() ==
-                "System.Runtime.CompilerServices.ModuleInitializerAttribute");
+        Assert.Contains(initializer.GetAttributes(), attribute =>
+            attribute.AttributeClass?.ToDisplayString()
+            == "System.Runtime.CompilerServices.ModuleInitializerAttribute"
+        );
     }
 }
