@@ -9,7 +9,10 @@ namespace BinaryFlow.Generator.Analysis
 {
     internal static class TypeValidator
     {
-        public static TypeValidationResult Validate(INamedTypeSymbol type)
+        public static TypeValidationResult Validate(
+            INamedTypeSymbol type,
+            ImmutableArray<INamedTypeSymbol> customTypes = default
+        )
         {
             var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
@@ -23,7 +26,7 @@ namespace BinaryFlow.Generator.Analysis
 
                 members = TypeAnalyzer.Analyze(type, diagnostics).ToImmutableArray();
 
-                ValidateMembers(members, diagnostics);
+                ValidateMembers(members, diagnostics, customTypes);
             }
 
             return new TypeValidationResult(type, members, diagnostics.ToImmutable());
@@ -134,10 +137,11 @@ namespace BinaryFlow.Generator.Analysis
 
         private static void ValidateMembers(
             ImmutableArray<SerializableMember> members,
-            ImmutableArray<Diagnostic>.Builder diagnostics
+            ImmutableArray<Diagnostic>.Builder diagnostics,
+            ImmutableArray<INamedTypeSymbol> customTypes
         )
         {
-            var generator = new SerializationCodeGenerator();
+            var generator = new SerializationCodeGenerator(customTypes);
 
             foreach (var member in members)
             {

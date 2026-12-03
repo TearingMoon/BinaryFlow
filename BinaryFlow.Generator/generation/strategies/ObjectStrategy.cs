@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -6,8 +7,25 @@ namespace BinaryFlow.Generator.Generation.Strategies
 {
     public sealed class ObjectStrategy : ISerializationStrategy
     {
+        private readonly ImmutableArray<INamedTypeSymbol> customTypes;
+
+        public ObjectStrategy(ImmutableArray<INamedTypeSymbol> customTypes = default)
+        {
+            this.customTypes = customTypes;
+        }
+
         public bool CanHandle(ITypeSymbol type)
         {
+            if (
+                !customTypes.IsDefaultOrEmpty
+                && customTypes.Any(customType =>
+                    SymbolEqualityComparer.Default.Equals(customType, type)
+                )
+            )
+            {
+                return true;
+            }
+
             return type is INamedTypeSymbol namedType
                 && !namedType.IsAbstract
                 && !namedType.IsStatic

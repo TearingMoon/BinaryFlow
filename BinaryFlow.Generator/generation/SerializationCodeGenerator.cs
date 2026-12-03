@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.Text;
 using BinaryFlow.Generator.Generation.Strategies;
 using Microsoft.CodeAnalysis;
@@ -10,7 +11,7 @@ namespace BinaryFlow.Generator.Generation
         private readonly ISerializationStrategy[] strategies;
         private int variableCounter;
 
-        public SerializationCodeGenerator()
+        public SerializationCodeGenerator(ImmutableArray<INamedTypeSymbol> customTypes = default)
         {
             strategies = new ISerializationStrategy[]
             {
@@ -26,7 +27,7 @@ namespace BinaryFlow.Generator.Generation
                 new ListStrategy(),
                 new DictionaryStrategy(),
                 new HashSetStrategy(),
-                new ObjectStrategy(),
+                new ObjectStrategy(customTypes),
             };
         }
 

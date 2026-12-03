@@ -11,13 +11,14 @@ namespace BinaryFlow.Generator.Generation
         public static void Generate(
             SourceProductionContext context,
             INamedTypeSymbol type,
-            ImmutableArray<SerializableMember> members
+            ImmutableArray<SerializableMember> members,
+            ImmutableArray<INamedTypeSymbol> customTypes = default
         )
         {
             string typeName = TypeUtilities.GetTypeName(type);
             string formatterName = FormatterNaming.GetFormatterName(type);
 
-            var generator = new SerializationCodeGenerator();
+            var generator = new SerializationCodeGenerator(customTypes);
             var code = new CodeWriter(new StringBuilder());
 
             GenerateHeader(code);

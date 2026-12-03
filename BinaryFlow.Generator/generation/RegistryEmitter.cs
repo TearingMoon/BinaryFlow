@@ -8,11 +8,15 @@ namespace BinaryFlow.Generator.Generation
     {
         public static void Generate(
             SourceProductionContext context,
-            ImmutableArray<INamedTypeSymbol> types
+            ImmutableArray<INamedTypeSymbol> types,
+            ImmutableArray<(INamedTypeSymbol Target, INamedTypeSymbol Formatter)> customFormatters =
+                default
         )
         {
-            if (types.IsDefaultOrEmpty)
+            if (types.IsDefaultOrEmpty && customFormatters.IsDefaultOrEmpty)
+            {
                 return;
+            }
 
             var code = new CodeWriter(new StringBuilder());
 
@@ -22,8 +26,17 @@ namespace BinaryFlow.Generator.Generation
 
             code.BeginBlock("internal static class FormatterRegistration");
 
-            GenerateInitializer(code, types);
+            code.WriteLine("[ModuleInitializer]");
 
+            code.BeginBlock("internal static void Initialize()");
+
+            if (!types.IsDefaultOrEmpty)
+                GenerateAutomaticRegistrations(code, types);
+
+            if (!customFormatters.IsDefaultOrEmpty)
+                GenerateCustomRegistrations(code, customFormatters);
+
+            code.EndBlock();
             code.EndBlock();
             code.EndBlock();
 
@@ -41,15 +54,11 @@ namespace BinaryFlow.Generator.Generation
             code.WriteLine();
         }
 
-        private static void GenerateInitializer(
+        private static void GenerateAutomaticRegistrations(
             CodeWriter code,
             ImmutableArray<INamedTypeSymbol> types
         )
         {
-            code.WriteLine("[ModuleInitializer]");
-
-            code.BeginBlock("internal static void Initialize()");
-
             foreach (var type in types)
             {
                 string typeName = TypeUtilities.GetTypeName(type);
@@ -60,8 +69,23 @@ namespace BinaryFlow.Generator.Generation
                     $"FormatterRegistry<{typeName}>" + $".Register(new {formatterName}());"
                 );
             }
+        }
 
-            code.EndBlock();
+        private static void GenerateCustomRegistrations(
+            CodeWriter code,
+            ImmutableArray<(INamedTypeSymbol Target, INamedTypeSymbol Formatter)> customFormatters
+        )
+        {
+            foreach (var registration in customFormatters)
+            {
+                string targetName = TypeUtilities.GetTypeName(registration.Target);
+
+                string formatterName = TypeUtilities.GetTypeName(registration.Formatter);
+
+                code.WriteLine(
+                    $"FormatterRegistry<{targetName}>" + $".Register(new {formatterName}());"
+                );
+            }
         }
     }
 }

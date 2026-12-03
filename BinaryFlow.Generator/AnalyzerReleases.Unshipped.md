@@ -14,3 +14,4 @@ BF0007 | BinaryFlow | Error | Unsupported inheritance
 BF0008 | BinaryFlow | Error | Invalid member identifier
 BF0009 | BinaryFlow | Error | Conflicting serialization attributes
 BF0010 | BinaryFlow | Error | Invalid serialization dependency
+BF0011 | BinaryFlow | Error | Invalid custom formatter

@@ -100,5 +100,15 @@ namespace BinaryFlow.Generator.Diagnostics
                 defaultSeverity: DiagnosticSeverity.Error,
                 isEnabledByDefault: true
             );
+
+        public static readonly DiagnosticDescriptor InvalidCustomFormatter =
+            new DiagnosticDescriptor(
+                id: "BF0011",
+                title: "Invalid custom formatter",
+                messageFormat: "Invalid custom formatter registration: {0}",
+                category: Category,
+                defaultSeverity: DiagnosticSeverity.Error,
+                isEnabledByDefault: true
+            );
     }
 }
