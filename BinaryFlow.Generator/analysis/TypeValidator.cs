@@ -9,45 +9,43 @@ namespace BinaryFlow.Generator.Analysis
 {
     internal static class TypeValidator
     {
-        public static TypeValidationResult Validate(
-            INamedTypeSymbol type)
+        public static TypeValidationResult Validate(INamedTypeSymbol type)
         {
-            var diagnostics =
-                ImmutableArray.CreateBuilder<Diagnostic>();
+            var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
-            var members =
-                ImmutableArray<SerializableMember>.Empty;
+            var members = ImmutableArray<SerializableMember>.Empty;
 
             ValidateDeclaration(type, diagnostics);
 
-            if (diagnostics.Count == 0)
+            if (!HasErrors(diagnostics))
             {
                 ValidateConstructor(type, diagnostics);
 
-                members = TypeAnalyzer
-                    .Analyze(type, diagnostics)
-                    .ToImmutableArray();
+                members = TypeAnalyzer.Analyze(type, diagnostics).ToImmutableArray();
 
                 ValidateMembers(members, diagnostics);
             }
 
-            return new TypeValidationResult(
-                type,
-                members,
-                diagnostics.ToImmutable());
+            return new TypeValidationResult(type, members, diagnostics.ToImmutable());
+        }
+
+        private static bool HasErrors(ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            return diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
         }
 
         private static void ValidateDeclaration(
             INamedTypeSymbol type,
-            ImmutableArray<Diagnostic>.Builder diagnostics)
+            ImmutableArray<Diagnostic>.Builder diagnostics
+        )
         {
-            if (type.TypeKind != TypeKind.Class &&
-                type.TypeKind != TypeKind.Struct)
+            if (type.TypeKind != TypeKind.Class && type.TypeKind != TypeKind.Struct)
             {
                 AddUnsupportedDeclaration(
                     type,
                     "Only classes and structs are supported",
-                    diagnostics);
+                    diagnostics
+                );
 
                 return;
             }
@@ -57,23 +55,18 @@ namespace BinaryFlow.Generator.Analysis
                 AddUnsupportedDeclaration(
                     type,
                     "Abstract and static types are not supported",
-                    diagnostics);
+                    diagnostics
+                );
             }
 
             if (type.IsGenericType)
             {
-                AddUnsupportedDeclaration(
-                    type,
-                    "Generic types are not supported yet",
-                    diagnostics);
+                AddUnsupportedDeclaration(type, "Generic types are not supported yet", diagnostics);
             }
 
             if (type.IsRefLikeType)
             {
-                AddUnsupportedDeclaration(
-                    type,
-                    "Ref-like types are not supported",
-                    diagnostics);
+                AddUnsupportedDeclaration(type, "Ref-like types are not supported", diagnostics);
             }
 
             if (type.ContainingType != null)
@@ -81,48 +74,51 @@ namespace BinaryFlow.Generator.Analysis
                 AddUnsupportedDeclaration(
                     type,
                     "Nested type declarations are not supported yet",
-                    diagnostics);
+                    diagnostics
+                );
             }
 
-            bool isFileLocal = type.DeclaringSyntaxReferences
-                .Select(reference => reference.GetSyntax())
+            bool isFileLocal = type
+                .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
                 .OfType<TypeDeclarationSyntax>()
                 .Any(declaration =>
-                    declaration.Modifiers.Any(
-                        modifier => modifier.ValueText == "file"));
+                    declaration.Modifiers.Any(modifier => modifier.ValueText == "file")
+                );
 
             if (isFileLocal)
             {
-                AddUnsupportedDeclaration(
-                    type,
-                    "File-local types are not supported",
-                    diagnostics);
+                AddUnsupportedDeclaration(type, "File-local types are not supported", diagnostics);
             }
 
-            if (type.TypeKind == TypeKind.Class &&
-                type.BaseType != null &&
-                type.BaseType.SpecialType != SpecialType.System_Object)
+            if (
+                type.TypeKind == TypeKind.Class
+                && type.BaseType != null
+                && type.BaseType.SpecialType != SpecialType.System_Object
+            )
             {
                 diagnostics.Add(
                     Diagnostic.Create(
                         GeneratorDiagnostics.UnsupportedInheritance,
                         GetLocation(type),
                         type.ToDisplayString(),
-                        type.BaseType.ToDisplayString()));
+                        type.BaseType.ToDisplayString()
+                    )
+                );
             }
         }
 
         private static void ValidateConstructor(
             INamedTypeSymbol type,
-            ImmutableArray<Diagnostic>.Builder diagnostics)
+            ImmutableArray<Diagnostic>.Builder diagnostics
+        )
         {
             if (type.TypeKind == TypeKind.Struct)
                 return;
 
-            bool hasValidConstructor =
-                type.InstanceConstructors.Any(constructor =>
-                    constructor.Parameters.Length == 0 &&
-                    IsAccessible(constructor.DeclaredAccessibility));
+            bool hasValidConstructor = type.InstanceConstructors.Any(constructor =>
+                constructor.Parameters.Length == 0
+                && IsAccessible(constructor.DeclaredAccessibility)
+            );
 
             if (!hasValidConstructor)
             {
@@ -130,24 +126,22 @@ namespace BinaryFlow.Generator.Analysis
                     Diagnostic.Create(
                         GeneratorDiagnostics.InvalidConstructor,
                         GetLocation(type),
-                        type.ToDisplayString()));
+                        type.ToDisplayString()
+                    )
+                );
             }
         }
 
         private static void ValidateMembers(
             ImmutableArray<SerializableMember> members,
-            ImmutableArray<Diagnostic>.Builder diagnostics)
+            ImmutableArray<Diagnostic>.Builder diagnostics
+        )
         {
             var generator = new SerializationCodeGenerator();
 
             foreach (var member in members)
             {
-                // if (member.Type.TypeKind == TypeKind.Error)
-                //     continue;
-
-                if (generator.TryValidateType(
-                    member.Type,
-                    out string error))
+                if (generator.TryValidateType(member.Type, out string error))
                 {
                     continue;
                 }
@@ -158,34 +152,38 @@ namespace BinaryFlow.Generator.Analysis
                         GetLocation(member.Symbol),
                         member.Name,
                         member.Type.ToDisplayString(),
-                        error));
+                        error
+                    )
+                );
             }
         }
 
         private static bool IsAccessible(Accessibility accessibility)
         {
-            return accessibility == Accessibility.Public ||
-                   accessibility == Accessibility.Internal ||
-                   accessibility == Accessibility.ProtectedOrInternal;
+            return accessibility == Accessibility.Public
+                || accessibility == Accessibility.Internal
+                || accessibility == Accessibility.ProtectedOrInternal;
         }
 
         private static void AddUnsupportedDeclaration(
             INamedTypeSymbol type,
             string reason,
-            ImmutableArray<Diagnostic>.Builder diagnostics)
+            ImmutableArray<Diagnostic>.Builder diagnostics
+        )
         {
             diagnostics.Add(
                 Diagnostic.Create(
                     GeneratorDiagnostics.UnsupportedDeclaration,
                     GetLocation(type),
                     type.ToDisplayString(),
-                    reason));
+                    reason
+                )
+            );
         }
 
         private static Location GetLocation(ISymbol symbol)
         {
-            return symbol.Locations
-                .FirstOrDefault(location => location.IsInSource)
+            return symbol.Locations.FirstOrDefault(location => location.IsInSource)
                 ?? Location.None;
         }
     }

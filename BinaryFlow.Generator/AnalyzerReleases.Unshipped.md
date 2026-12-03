@@ -13,3 +13,4 @@ BF0006 | BinaryFlow | Error | Unsupported type declaration
 BF0007 | BinaryFlow | Error | Unsupported inheritance
 BF0008 | BinaryFlow | Error | Invalid member identifier
 BF0009 | BinaryFlow | Error | Conflicting serialization attributes
+BF0010 | BinaryFlow | Error | Invalid serialization dependency
