@@ -4,4 +4,51 @@
     <LangVersion>8.0</LangVersion>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>BinaryFlow</PackageId>
+    <Version>0.1.0-preview.1</Version>
+
+    <Authors>David Torrubia</Authors>
+    <Product>BinaryFlow</Product>
+
+    <Description>
+        A lightweight binary serialization library for .NET
+        powered by Roslyn source generators.
+    </Description>
+
+    <PackageTags>
+        serialization;binary;source-generator;roslyn;dotnet
+    </PackageTags>
+
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageOutputPath>../artifacts/packages</PackageOutputPath>
+
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+
+    <None
+      Include="../BinaryFlow.Generator/bin/$(Configuration)/netstandard2.0/BinaryFlow.Generator.dll"
+      Pack="true"
+      PackagePath="analyzers/dotnet/cs"
+      Visible="false"
+    />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/TearingMoon/BinaryFlow</RepositoryUrl>
+    <PackageProjectUrl>YOUR_REPOSITORY_URL</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+  </PropertyGroup>
 </Project>

@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -21,13 +20,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference
-        Include="../BinaryFlow.Runtime/BinaryFlow.Runtime.csproj" />
+    <ProjectReference Include="../BinaryFlow.Runtime/BinaryFlow.Runtime.csproj" />
 
     <ProjectReference
-        Include="../BinaryFlow.Generator/BinaryFlow.Generator.csproj"
-        OutputItemType="Analyzer"
-        ReferenceOutputAssembly="false" />
+      Include="../BinaryFlow.Generator/BinaryFlow.Generator.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
 </Project>
