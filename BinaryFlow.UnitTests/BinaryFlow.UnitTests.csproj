@@ -32,4 +32,7 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <ItemGroup>
+    <None Update="compatibility/*.hex" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -4,7 +4,7 @@ namespace BinaryFlow
 {
     public static class FormatterRegistry<T>
     {
-        private static IBinaryFormatter<T>? formatter;
+        private static volatile IBinaryFormatter<T>? formatter;
 
         public static void Register(IBinaryFormatter<T> value)
         {

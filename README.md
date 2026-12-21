@@ -1,11 +1,116 @@
-# <h1 align="center"> **BinaryFlow**💫 </h1>
+# BinaryFlow
 
-<p align="center">
-    <img src="https://img.shields.io/badge/C%23-000000?style=for-the-badge&logo=c&logoColor=yellow&labelColor=1a1a1a" />
-    <img src="https://img.shields.io/badge/Unity-000000?style=for-the-badge&logo=Unity&logoColor=yellow&labelColor=1a1a1a" />
-    <img src="https://img.shields.io/badge/dotnet-000000?style=for-the-badge&logo=.NET&logoColor=yellow&labelColor=1a1a1a" />
+BinaryFlow generates C# formatters at compile time. The runtime and incremental generator target .NET Standard 2.0. The generator uses Roslyn 4.3.1. The repository builds with the .NET 10 SDK. Ordinary consumers need a compatible compiler, C# 9 or later and ModuleInitializerAttribute.
 
-</p>
-<p align="center">
-    A quick and easy to use automatic binary formatter for C# projects with dynamic code generation using <a url="https://github.com/dotnet/roslyn"> ROSLYN </a> compiler api.
-</p>
+## Getting started
+
+Build the preview locally from the repository root with `dotnet pack BinaryFlow.Runtime -c Release -o artifacts/packages`. In a consumer project run `dotnet add package BinaryFlow --version 0.1.0-preview.1 --source <absolute-path-to-artifacts/packages>`. Reference the package in each project declaring models.
+
+```csharp
+using BinaryFlow;
+
+var limits = new BinarySerializerOptions(maxPayloadSize: 4096, maxStringBytes: 128);
+var bytes = BinarySerializer.Serialize(new Reading { Id = 7, Unit = "m" }, limits);
+var copy = BinarySerializer.Deserialize<Reading>(bytes, limits);
+
+[BinarySerializable]
+public class Reading
+{
+    [BinaryMember(0)] public int Id { get; set; }
+    [BinaryMember(1)] public string Unit { get; set; } = "";
+    [BinaryIgnore] public int CachedValue;
+}
+```
+
+Root values need a registered formatter. Use a concrete top-level non-generic class with an accessible parameterless constructor or a struct. Model inheritance is unsupported. Public writable instance fields and public non-indexed properties with public getters and setters participate. Automatic ordering puts properties before fields in compiler member order. Avoid relying on order across partial declarations. Adding any BinaryMember switches to explicit mode. Only annotated members participate, sorted by unique nonnegative ID. BinaryIgnore excludes a member.
+
+Member strategies cover bool, char, signed and unsigned 8/16/32/64-bit integers, float, double, decimal, string, enums, nullable values, Guid, DateTime, DateTimeOffset, TimeSpan, generated or custom models, one-dimensional arrays, List<T>, Dictionary<TKey,TValue> and HashSet<T> with supported components.
+
+## Custom formatters
+
+Place this in its own file. The assembly attribute lets the generator validate the type and emit registration. Reference the registering assembly directly from projects using its types. Ensure that assembly initializes before use, especially for a formatter in a separate .NET assembly that otherwise never executes.
+
+```csharp
+using BinaryFlow;
+using System.IO;
+
+[assembly: BinaryFormatter(typeof(Units), typeof(UnitsFormatter))]
+
+public struct Units { public int Count; }
+
+public sealed class UnitsFormatter : IBinaryFormatter<Units>
+{
+    public void Serialize(BinaryWriter writer, Units value, SerializationContext context)
+        => writer.Write(value.Count);
+
+    public Units Deserialize(BinaryReader reader, DeserializationContext context)
+        => new Units { Count = reader.ReadInt32() };
+}
+```
+
+The incremental pipeline discovers attributes, validates declarations and dependencies, selects member strategies and emits formatters plus one initializer per assembly. Operation contexts dispatch through FormatterRegistry<T>.Register and Get without runtime code generation. Use a single owner per type. Repeated registration replaces the previous instance. Concurrent readers see a whole instance, but replacement during a graph operation can mix implementations. Use stateless, thread-safe formatters and register before processing data.
+
+## Wire contract
+
+The root formatter writes consecutive members without a header, type tag, ID, version or root presence byte. For the example the hex bytes are `07 00 00 00 01 01 6D`. Both ends must agree on layout. Adding, dropping, reordering or changing members can break existing data. Unknown fields cannot be skipped.
+
+* Numeric primitives use little-endian BinaryWriter conventions. Boolean bytes are 0 or 1. Char uses UTF-8. Enums use their underlying integer.
+* Strings and nested reference models carry a Boolean presence byte. Present strings use a 7-bit encoded UTF-8 byte count followed by strict UTF-8 bytes. Nullable value types carry a presence byte before the underlying value. Nullability annotations affect acceptance.
+* Collections use a signed Int32 count with -1 for null, followed by elements in enumeration order. Dictionary entries write key then value. Set and dictionary order is not canonical.
+* Guid uses the 16 bytes from ToByteArray. DateTime uses ToBinary, TimeSpan uses Int64 ticks, and DateTimeOffset uses Int64 clock ticks followed by signed Int16 offset minutes. Custom formatters own their payload layout.
+
+## Limits and trust
+
+BinarySerializerOptions defaults to depth 64, 100,000 objects, 100,000 elements per collection, 1,000,000 cumulative elements, 65,536 bytes per string, 16 MiB cumulative string bytes and 64 MiB payload size. Positive limits apply per operation. An empty collection costs at least one element. Lower limits for small messages and bound transport input before allocating the byte array.
+
+The reader checks lengths and rejects trailing data. Serialization rejects cycles, null reference roots and polymorphic reference values. Shared references are serialized by value. Limits do not cap total heap usage or CPU time. A short malicious input can request a large collection before truncation is detected. Constructors, setters and custom formatters run trusted code. Use context methods for strings and nested objects and validate custom lengths before allocation. Validate application invariants separately. The format provides no authentication or confidentiality.
+
+## Generator errors
+
+| Code | Correction |
+| --- | --- |
+| BF0001 | Use a supported member type or supply a formatter. |
+| BF0002 | Give each member a distinct ID. |
+| BF0003 | Provide an accessible parameterless constructor. |
+| BF0004 | Make the annotated member public and writable. |
+| BF0005 | Include required members. |
+| BF0006 | Use a supported top-level concrete declaration. |
+| BF0007 | Remove model inheritance. |
+| BF0008 | Use a nonnegative integer ID. |
+| BF0009 | Choose either BinaryIgnore or BinaryMember. |
+| BF0010 | Fix the referenced model first. |
+| BF0011 | Check formatter accessibility, constructor, target, interface and duplicate registrations. |
+
+## Unity 6.3 preview
+
+Unity player compatibility remains unverified. Run the following in a fresh checkout with Python 3 and the .NET 10 SDK.
+
+```sh
+dotnet build -c Release --artifacts-path artifacts
+dotnet test -c Release --artifacts-path artifacts --no-build
+python eng/upm.py artifacts
+```
+
+In Package Manager choose Install package from tarball and select the generated .tgz in artifacts. The Unity directory alone lacks compiled DLLs. Import the Round trip sample and attach RoundTrip to a scene object. Reference BinaryFlow.Unity from model assembly definitions. The generator DLL has the RoslynAnalyzer label and disabled plugin platforms. Keep it out of player references.
+
+The Unity assembly registers Vector2, Vector3, Vector4, Vector2Int, Vector3Int, Quaternion and Color in component order (xyzw or rgba, Int32 for integer vectors and Single otherwise). Under UNITY_6000_0_OR_NEWER each generated assembly registers at SubsystemRegistration on each Play Mode entry. Use serialization after that phase. Edit Mode initialization is not provided.
+
+Add "com.tearingmoon.binaryflow" to the project manifest's testables array and enable Unity Test Framework. Run RoundTripTests in Play Mode twice with domain reload enabled and twice disabled. Repeat in Mono and IL2CPP test players with high managed stripping, checking the restored values and 28-byte payload. Record editor version, target and backend. The manual unity.yml job needs a licensed Linux runner labeled unity-6000.3, Python 3, a project template with Test Framework, and UNITY_EDITOR pointing to the editor executable.
+
+## Benchmarks
+
+```sh
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter '*' --exporters json
+```
+
+BenchmarkDotNet measures serialization to new byte arrays and deserialization from prepared buffers for BinaryFlow, System.Text.Json, MessagePack, MemoryPack and a manual BinaryReader/BinaryWriter implementation. Each uses the same ID, UTF-8 text and 8 or 1,024 sequential integers. Setup checks round trips. Manual code assumes valid non-null inputs. It omits general validation. Results depend on this distribution, hardware and runtime.
+
+See BenchmarkDotNet.Artifacts/payload.csv for bytes and results/ for latency, operations per second and MemoryDiagnoser allocations. Retain the environment header and commit with reports. Use the manual Benchmarks workflow for an isolated run. Dry jobs only check execution.
+
+## Distribution
+
+CI builds, tests, packs and runs a clean package consumer on Windows, Linux and macOS. Run `python eng/smoke.py artifacts/packages` after packing a single version locally. SDK Source Link maps portable symbols to the Git commit. Build release packages from a clean tree.
+
+Before pushing a release tag, protect the release environment with required reviewers, configure NUGET_USER and a [NuGet trusted publishing policy](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for release.yml and that environment. Match both package versions to the tag without its leading v. Pushing a matching v tag triggers tests, NuGet publishing and a GitHub release containing the packages and UPM tarball. No long-lived NuGet key is needed.
+
+MIT license. See LICENSE.md.

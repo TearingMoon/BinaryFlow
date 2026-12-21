@@ -10,7 +10,8 @@ namespace BinaryFlow.Generator.Generation
             SourceProductionContext context,
             ImmutableArray<INamedTypeSymbol> types,
             ImmutableArray<(INamedTypeSymbol Target, INamedTypeSymbol Formatter)> customFormatters =
-                default
+                default,
+            bool unity = false
         )
         {
             if (types.IsDefaultOrEmpty && customFormatters.IsDefaultOrEmpty)
@@ -26,7 +27,9 @@ namespace BinaryFlow.Generator.Generation
 
             code.BeginBlock("internal static class FormatterRegistration");
 
-            code.WriteLine("[ModuleInitializer]");
+            code.WriteLine(unity
+                ? "[global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]"
+                : "[ModuleInitializer]");
 
             code.BeginBlock("internal static void Initialize()");
 

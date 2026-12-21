@@ -50,10 +50,18 @@ public sealed class FormatterGenerationTests
 
         GeneratorTestHelper.AssertSuccessful(result);
 
-        string generatedCode = result.GetFormatterSource("PlayerData");
-
-        Assert.Contains("writer.Write(", generatedCode);
-        Assert.Contains("reader.ReadInt32()", generatedCode);
+        using var buffer = new MemoryStream();
+        Assert.True(result.OutputCompilation.Emit(buffer).Success);
+        var assembly = System.Reflection.Assembly.Load(buffer.ToArray());
+        var type = assembly.GetType("PlayerData")!;
+        var value = Activator.CreateInstance(type)!;
+        type.GetProperty("Level")!.SetValue(value, 123);
+        var serialize = typeof(BinarySerializer).GetMethod("Serialize")!.MakeGenericMethod(type);
+        var bytes = (byte[])serialize.Invoke(null, new object?[] { value, null })!;
+        var deserialize = typeof(BinarySerializer).GetMethod("Deserialize")!.MakeGenericMethod(type);
+        var copy = deserialize.Invoke(null, new object?[] { bytes, null });
+        Assert.Equal(123, type.GetProperty("Level")!.GetValue(copy));
+        Assert.Equal(new byte[] { 123, 0, 0, 0 }, bytes);
     }
 
     [Fact]

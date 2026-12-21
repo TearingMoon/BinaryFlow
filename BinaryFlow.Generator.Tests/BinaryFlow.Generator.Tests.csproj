@@ -27,4 +27,7 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../Unity/Runtime/Formatters.cs" Link="Formatters.cs.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

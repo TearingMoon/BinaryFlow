@@ -1,0 +1,30 @@
+name: Verify
+on: [push, pull_request, workflow_call]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: dotnet build -c Release --artifacts-path artifacts
+      - run: dotnet test -c Release --artifacts-path artifacts --no-build
+      - run: dotnet pack BinaryFlow.Runtime -c Release --artifacts-path artifacts --no-build -o artifacts/packages
+      - run: python eng/smoke.py artifacts/packages
+      - run: python eng/upm.py artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution-${{ matrix.os }}
+          path: |
+            artifacts/packages/*
+            artifacts/*.tgz

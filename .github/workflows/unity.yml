@@ -1,0 +1,38 @@
+name: Unity Play Mode
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: [self-hosted, linux, unity-6000.3]
+    environment: unity
+    env:
+      UNITY_EDITOR: ${{ vars.UNITY_EDITOR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build -c Release --artifacts-path artifacts
+      - run: python3 eng/upm.py artifacts
+      - name: Create a clean test project
+        run: |
+          "$UNITY_EDITOR" -batchmode -nographics -quit -createProject "$PWD/artifacts/TestProject" -logFile -
+          cd artifacts/TestProject/Packages
+          python3 - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("manifest.json")
+          manifest = json.loads(path.read_text())
+          name = "com.tearingmoon.binaryflow"
+          manifest["dependencies"][name] = "file:../../package"
+          manifest["testables"] = [name]
+          path.write_text(json.dumps(manifest))
+          PY
+      - run: |
+          "$UNITY_EDITOR" -batchmode -nographics -projectPath "$PWD/artifacts/TestProject" -runTests -testPlatform PlayMode -testFilter RoundTripTests -testResults "$PWD/results.xml" -logFile -
+          grep -q 'PlayerStartupRegistersBothAssemblies' results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-results
+          path: results.xml

@@ -37,18 +37,25 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
 
-    <None
-      Include="../BinaryFlow.Generator/bin/$(Configuration)/netstandard2.0/BinaryFlow.Generator.dll"
-      Pack="true"
-      PackagePath="analyzers/dotnet/cs"
-      Visible="false"
-    />
+    <None Include="../LICENSE.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../BinaryFlow.Generator/BinaryFlow.Generator.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <PropertyGroup>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/TearingMoon/BinaryFlow</RepositoryUrl>
-    <PackageProjectUrl>YOUR_REPOSITORY_URL</PackageProjectUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackGenerator</TargetsForTfmSpecificContentInPackage>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
+  <Target Name="PackGenerator">
+    <MSBuild Projects="../BinaryFlow.Generator/BinaryFlow.Generator.csproj" Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="GeneratorAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(GeneratorAssembly)" PackagePath="analyzers/dotnet/cs/" />
+    </ItemGroup>
+  </Target>
 </Project>

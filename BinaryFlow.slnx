@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="BinaryFlow.Benchmarks/BinaryFlow.Benchmarks.csproj" />
   <Project Path="BinaryFlow.Generator.Tests/BinaryFlow.Generator.Tests.csproj" />
   <Project Path="BinaryFlow.Generator/BinaryFlow.Generator.csproj" />
   <Project Path="BinaryFlow.Runtime/BinaryFlow.Runtime.csproj" />

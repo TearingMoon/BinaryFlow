@@ -16,12 +16,20 @@ namespace BinaryFlow.Generator
                 static (compilation, _) => CustomFormatterAnalyzer.Analyze(compilation)
             );
 
-            var customTypes = customFormatters.Select(
-                static (result, _) =>
-                    result
-                        .Registrations.Select(registration => registration.Target)
-                        .ToImmutableArray()
-            );
+            var customTypes = customFormatters.Combine(context.CompilationProvider).Select(
+                static (pair, _) =>
+                {
+                    var targets = pair.Left.Registrations.Select(r => r.Target).ToImmutableArray();
+                    // Referenced assemblies own their registrations. Only import type support.
+                    var attribute = pair.Right.GetTypeByMetadataName("BinaryFlow.BinaryFormatterAttribute");
+                    if (attribute == null) return targets;
+                    return targets.AddRange(pair.Right.SourceModule.ReferencedAssemblySymbols
+                        .SelectMany(a => a.GetAttributes())
+                        .Where(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute)
+                            && a.ConstructorArguments.Length == 2)
+                        .Select(a => a.ConstructorArguments[0].Value)
+                        .OfType<INamedTypeSymbol>());
+                });
 
             var serializableTypes = context.SyntaxProvider.ForAttributeWithMetadataName(
                 "BinaryFlow.BinarySerializableAttribute",
@@ -37,18 +45,18 @@ namespace BinaryFlow.Generator
                 .Collect()
                 .Select(static (results, _) => ModelDependencyValidator.Validate(results));
 
-            var generationInput = validatedModels.Combine(customFormatters);
+            var unity = context.ParseOptionsProvider.Select(static (options, _) =>
+                options.PreprocessorSymbolNames.Contains("UNITY_6000_0_OR_NEWER"));
+            var generationInput = validatedModels.Combine(customFormatters).Combine(customTypes).Combine(unity);
 
             context.RegisterSourceOutput(generationInput, static (ctx, input) =>
             {
-                var results = input.Left;
-                var custom = input.Right;
+                var results = input.Left.Left.Left;
+                var custom = input.Left.Left.Right;
 
                 var validTypes = ImmutableArray.CreateBuilder<INamedTypeSymbol>();
 
-                var supportedCustomTypes = custom
-                    .Registrations.Select(registration => registration.Target)
-                    .ToImmutableArray();
+                var supportedCustomTypes = input.Left.Right;
 
                 foreach (var diagnostic in custom.Diagnostics)
                 {
@@ -75,7 +83,7 @@ namespace BinaryFlow.Generator
                     validTypes.Add(result.Type);
                 }
 
-                RegistryEmitter.Generate(ctx, validTypes.ToImmutable(), custom.Registrations);
+                RegistryEmitter.Generate(ctx, validTypes.ToImmutable(), custom.Registrations, input.Right);
             });
         }
     }

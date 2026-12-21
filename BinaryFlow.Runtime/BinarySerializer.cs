@@ -10,7 +10,7 @@ namespace BinaryFlow
 
         public static byte[] Serialize<T>(T value, BinarySerializerOptions? options = null)
         {
-            options ??= options ?? BinarySerializerOptions.Default;
+            options ??= BinarySerializerOptions.Default;
 
             var context = new SerializationContext(options);
 

@@ -14,20 +14,28 @@ public static class GeneratorTestHelper
     private static readonly MetadataReference[] References =
         CreateReferences();
 
-    public static GeneratorTestResult Run(params string[] sources)
+    public static GeneratorTestResult Run(params string[] sources) =>
+        Compile(ParseOptions, "BinaryFlow.TestAssembly", References, sources);
+
+    public static GeneratorTestResult Unity(string name, string source, params MetadataReference[] extra) =>
+        Compile(new CSharpParseOptions(LanguageVersion.CSharp9,
+            preprocessorSymbols: new[] { "UNITY_6000_0_OR_NEWER" }), name, References.Concat(extra), source);
+
+    private static GeneratorTestResult Compile(CSharpParseOptions options, string name,
+        IEnumerable<MetadataReference> references, params string[] sources)
     {
         var syntaxTrees = sources
             .Select((source, index) =>
                 CSharpSyntaxTree.ParseText(
                     source,
-                    ParseOptions,
+                    options,
                     path: $"Source{index}.cs"))
             .ToArray();
 
         var compilation = CSharpCompilation.Create(
-            assemblyName: "BinaryFlow.TestAssembly",
+            assemblyName: name,
             syntaxTrees: syntaxTrees,
-            references: References,
+            references: references,
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
@@ -36,7 +44,7 @@ public static class GeneratorTestHelper
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             generators: new[] { generator.AsSourceGenerator() },
-            parseOptions: ParseOptions);
+            parseOptions: options);
 
         driver = driver.RunGeneratorsAndUpdateCompilation(
             compilation,
