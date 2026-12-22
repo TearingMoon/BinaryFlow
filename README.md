@@ -1,10 +1,36 @@
 # BinaryFlow
 
+[![NuGet version](https://img.shields.io/nuget/vpre/BinaryFlow)](https://www.nuget.org/packages/BinaryFlow)
+[![NuGet downloads](https://img.shields.io/nuget/dt/BinaryFlow)](https://www.nuget.org/packages/BinaryFlow)
+[![GitHub release](https://img.shields.io/github/v/release/TearingMoon/BinaryFlow?include_prereleases)](https://github.com/TearingMoon/BinaryFlow/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/TearingMoon/BinaryFlow/ci.yml?branch=main&label=CI)](https://github.com/TearingMoon/BinaryFlow/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/TearingMoon/BinaryFlow)](https://github.com/TearingMoon/BinaryFlow/blob/main/LICENSE.md)
+
 BinaryFlow generates C# formatters at compile time. The runtime and incremental generator target .NET Standard 2.0. The generator uses Roslyn 4.3.1. The repository builds with the .NET 10 SDK. Ordinary consumers need a compatible compiler, C# 9 or later and ModuleInitializerAttribute.
 
 ## Getting started
 
-Build the preview locally from the repository root with `dotnet pack BinaryFlow.Runtime -c Release -o artifacts/packages`. In a consumer project run `dotnet add package BinaryFlow --version 0.1.0-preview.1 --source <absolute-path-to-artifacts/packages>`. Reference the package in each project declaring models.
+### .NET
+
+Install [BinaryFlow from NuGet](https://www.nuget.org/packages/BinaryFlow) in each project declaring models. Include prereleases while the library is in preview.
+
+```sh
+dotnet add package BinaryFlow --prerelease
+```
+
+### Unity
+
+With Git on your PATH, open **Window → Package Management → Package Manager → + → Install package from Git URL** and paste the following URL.
+
+```text
+https://github.com/TearingMoon/BinaryFlow.git#upm
+```
+
+The [upm branch](https://github.com/TearingMoon/BinaryFlow/tree/upm) contains the compiled package, including preview releases. Unity locks the resolved commit in Packages/packages-lock.json. To update, install the same URL again. To pin a revision, replace `upm` after the hash sign with the full package commit SHA.
+
+Alternatively, download the **.tgz** asset from [GitHub Releases](https://github.com/TearingMoon/BinaryFlow/releases) and choose **Install package from tarball**. Use one installation method per project. See [Unity preview](#unity-preview) for assembly setup and tested configurations.
+
+### Round trip
 
 ```csharp
 using BinaryFlow;
@@ -89,7 +115,7 @@ Manual round-trip tests on Unity 6000.6.4f1 passed in the Editor with domain rel
 
 The Unity integration uses AlwaysLinkAssembly so the linker processes the generated startup callback even when game code only references Unity value types. The Windows test required no project-specific link.xml.
 
-Build the package in a fresh checkout with Python 3 and the .NET 10 SDK.
+To build a local tarball from source, use a fresh checkout with Python 3 and the .NET 10 SDK.
 
 ```sh
 dotnet build -c Release --artifacts-path artifacts
@@ -114,6 +140,8 @@ BenchmarkDotNet measures serialization to new byte arrays and deserialization fr
 See BenchmarkDotNet.Artifacts/payload.csv for bytes and results/ for latency, operations per second and MemoryDiagnoser allocations. Retain the environment header and commit with reports. Use the manual Benchmarks workflow for an isolated run. Dry jobs only check execution.
 
 ## Distribution
+
+For a local NuGet build, run `dotnet pack BinaryFlow.Runtime -c Release -o artifacts/packages`. After a successful GitHub release, the release workflow unpacks the same tested tarball at the root of the independent `upm` branch. Keep this branch separate from `main`. If synchronization fails, rerun only the failed job.
 
 CI builds, tests, packs and runs a clean package consumer on Windows, Linux and macOS. Run `python eng/smoke.py artifacts/packages` after packing a single version locally. SDK Source Link maps portable symbols to the Git commit. Build release packages from a clean tree.
 

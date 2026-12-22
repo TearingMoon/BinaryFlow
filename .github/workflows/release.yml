@@ -41,3 +41,36 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" packages/* *.tgz
         env:
           GH_TOKEN: ${{ github.token }}
+
+  sync-upm:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upm
+          path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution-ubuntu-latest
+          path: distribution
+      - name: Update the Unity Git package from the release tarball
+        working-directory: package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          archive="../distribution/com.tearingmoon.binaryflow-$version.tgz"
+          test -f "$archive"
+          git rm -rq -- .
+          tar -xzf "$archive" --strip-components=1
+          test "$(python -c 'import json; print(json.load(open("package.json"))["version"])')" = "$version"
+          test -s BinaryFlow.Runtime.dll
+          test -s BinaryFlow.Generator.dll
+          grep -q RoslynAnalyzer BinaryFlow.Generator.dll.meta
+          git add -f -- .
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Distribute BinaryFlow $version for Unity"
+          git push origin HEAD:refs/heads/upm
