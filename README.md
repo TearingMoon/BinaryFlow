@@ -81,9 +81,15 @@ The reader checks lengths and rejects trailing data. Serialization rejects cycle
 | BF0010 | Fix the referenced model first. |
 | BF0011 | Check formatter accessibility, constructor, target, interface and duplicate registrations. |
 
-## Unity 6.3 preview
+## Unity preview
 
-Unity player compatibility remains unverified. Run the following in a fresh checkout with Python 3 and the .NET 10 SDK.
+The package targets Unity 6.3 (6000.3). That editor version still needs testing.
+
+Manual round-trip tests on Unity 6000.6.4f1 passed in the Editor with domain reload enabled and disabled, and in Windows players using Mono and IL2CPP. The IL2CPP test used High managed stripping. The test model included primitives, a list, Vector3 and Quaternion. Other player platforms remain unverified.
+
+The Unity integration uses AlwaysLinkAssembly so the linker processes the generated startup callback even when game code only references Unity value types. The Windows test required no project-specific link.xml.
+
+Build the package in a fresh checkout with Python 3 and the .NET 10 SDK.
 
 ```sh
 dotnet build -c Release --artifacts-path artifacts

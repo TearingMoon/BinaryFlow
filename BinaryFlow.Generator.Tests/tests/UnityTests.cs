@@ -47,6 +47,10 @@ public class UnityTests
     {
         var source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Formatters.cs.txt"));
         var package = GeneratorTestHelper.Unity("UnityPackage", source + """
+            namespace UnityEngine.Scripting {
+                [System.AttributeUsage(System.AttributeTargets.Assembly)]
+                public sealed class AlwaysLinkAssemblyAttribute : System.Attribute {}
+            }
 
             namespace UnityEngine {
                 public enum RuntimeInitializeLoadType { SubsystemRegistration }
@@ -83,6 +87,8 @@ public class UnityTests
                 }
             }
             """);
+        Assert.Contains(package.OutputCompilation.Assembly.GetAttributes(), attribute =>
+            attribute.AttributeClass?.ToDisplayString() == "UnityEngine.Scripting.AlwaysLinkAssemblyAttribute");
         var consumer = GeneratorTestHelper.Unity("Consumer", """
             [BinaryFlow.BinarySerializable]
             public class PositionPacket {

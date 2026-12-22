@@ -3,6 +3,8 @@ using BinaryFlow.Unity;
 using UnityEngine;
 using System.IO;
 
+// The generated startup callback can be the only entry point into this assembly.
+[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]
 [assembly: BinaryFormatter(typeof(Vector2), typeof(Vector2Formatter))]
 [assembly: BinaryFormatter(typeof(Vector3), typeof(Vector3Formatter))]
 [assembly: BinaryFormatter(typeof(Vector4), typeof(Vector4Formatter))]
