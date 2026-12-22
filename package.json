@@ -1,7 +1,11 @@
 {
   "name": "com.tearingmoon.binaryflow",
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.2",
   "displayName": "BinaryFlow",
+  "author": {
+    "name": "David Torrubia",
+    "url": "https://github.com/TearingMoon"
+  },
   "unity": "6000.3",
   "description": "Generated binary serialization for Unity.",
   "license": "MIT",
