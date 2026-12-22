@@ -1,0 +1,27 @@
+name: Recover GitHub preview 1
+on:
+  push:
+    branches: [codex/recover-preview-1]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  github-release:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50934067600
+          name: distribution-ubuntu-latest
+      - name: Publish original verified artifacts to GitHub only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v0.1.0-preview.1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = 010e0fb1a4abafd3c7b8c482a02b6fe21ee6ef12
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --generate-notes \
+            packages/BinaryFlow.0.1.0-preview.1.nupkg \
+            packages/BinaryFlow.0.1.0-preview.1.snupkg \
+            com.tearingmoon.binaryflow-0.1.0-preview.1.tgz
