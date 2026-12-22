@@ -10,6 +10,14 @@ namespace BinaryFlow.Generator.Generation.Strategies
             return type is IArrayTypeSymbol array && array.IsSZArray;
         }
 
+        private static string GetBlockCodec(IArrayTypeSymbol type) =>
+            type.ElementType.SpecialType switch
+            {
+                SpecialType.System_Byte => "Bytes",
+                SpecialType.System_Int32 => "Int32",
+                _ => null
+            };
+
         public void GenerateWrite(
             SerializationCodeGenerator generator,
             CodeWriter code,
@@ -18,11 +26,16 @@ namespace BinaryFlow.Generator.Generation.Strategies
         )
         {
             var arrayType = (IArrayTypeSymbol)type;
+            string codec = GetBlockCodec(arrayType);
+            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
+            if (codec != null)
+            {
+                code.WriteLine($"BinaryPrimitiveArrayCodec.Write{codec}(writer, context, {valueExpression}, {allowsNull});");
+                return;
+            }
 
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
-
-            string allowsNull = TypeUtilities.AllowsNull(type) ? "true" : "false";
 
             code.WriteLine($"var {array} = {valueExpression};");
 
@@ -49,14 +62,21 @@ namespace BinaryFlow.Generator.Generation.Strategies
         )
         {
             var arrayType = (IArrayTypeSymbol)type;
+            string codec = GetBlockCodec(arrayType);
+            bool allowsNull = TypeUtilities.AllowsNull(type);
+            if (codec != null)
+            {
+                string argument = allowsNull ? "true" : "false";
+                string suffix = allowsNull ? "" : "!";
+                code.WriteLine($"{targetExpression} = BinaryPrimitiveArrayCodec.Read{codec}(reader, context, {argument}){suffix};");
+                return;
+            }
 
             string length = generator.GetVariableName("length");
             string array = generator.GetVariableName("array");
             string index = generator.GetVariableName("index");
 
             string elementName = TypeUtilities.GetTypeName(arrayType.ElementType);
-
-            bool allowsNull = TypeUtilities.AllowsNull(type);
 
             code.WriteLine(
                 $"int {length} = BinaryCollectionCodec.ReadLength("

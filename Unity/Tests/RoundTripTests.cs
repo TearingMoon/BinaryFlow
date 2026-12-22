@@ -9,8 +9,31 @@ public class PositionPacket
     public Color Tint;
 }
 
+[BinarySerializable]
+public class PrimitiveArrayPacket
+{
+    [BinaryMember(0)] public byte[] Bytes;
+    [BinaryMember(1)] public int[] Numbers;
+}
+
 public class RoundTripTests
 {
+    [Test]
+    public void PrimitiveArraysUseLittleEndianPayloads()
+    {
+        var packet = new PrimitiveArrayPacket {
+            Bytes = new byte[] { 255 },
+            Numbers = new[] { -1, 0x12345678 }
+        };
+        var bytes = BinarySerializer.Serialize(packet);
+        CollectionAssert.AreEqual(new byte[] {
+            1, 0, 0, 0, 255, 2, 0, 0, 0, 255, 255, 255, 255, 120, 86, 52, 18
+        }, bytes);
+        var copy = BinarySerializer.Deserialize<PrimitiveArrayPacket>(bytes);
+        CollectionAssert.AreEqual(packet.Bytes, copy.Bytes);
+        CollectionAssert.AreEqual(packet.Numbers, copy.Numbers);
+    }
+
     [Test]
     public void PlayerStartupRegistersBothAssemblies()
     {

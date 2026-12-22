@@ -131,13 +131,71 @@ Add "com.tearingmoon.binaryflow" to the project manifest's testables array and e
 
 ## Benchmarks
 
+Run from the repository root with .NET 10. The full suite includes 20 codec cases, 66 member-access cases and 12 primitive array cases. For a fast correctness check without timing, use `dotnet run -c Release --project BinaryFlow.Benchmarks -- --validate`. Each invocation refreshes the payload CSVs. Archive earlier reports before starting a new run.
+
+### Quick array check
+
 ```sh
-dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter '*' --exporters json
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --quick
+```
+
+This runs the four byte[] and int[] read/write cases at 1,024 elements using ShortRun. Reports go to `BenchmarkDotNet.Artifacts/quick/` so prior full results remain intact. Use this for quick feedback. Compare like-for-like jobs for performance claims.
+
+### Full runtime suite
+
+```sh
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "*" --exporters json
+```
+
+Use double quotes in Windows Command Prompt (cmd.exe). Single quotes become part of the filter. To measure only BinaryFlow serialization with eight samples, run
+
+```sh
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "Comparison.Serialize(Count: 8, Format: BinaryFlow)" --exporters json
 ```
 
 BenchmarkDotNet measures serialization to new byte arrays and deserialization from prepared buffers for BinaryFlow, System.Text.Json, MessagePack, MemoryPack and a manual BinaryReader/BinaryWriter implementation. Each uses the same ID, UTF-8 text and 8 or 1,024 sequential integers. Setup checks round trips. Manual code assumes valid non-null inputs. It omits general validation. Results depend on this distribution, hardware and runtime.
 
-See BenchmarkDotNet.Artifacts/payload.csv for bytes and results/ for latency, operations per second and MemoryDiagnoser allocations. Retain the environment header and commit with reports. Use the manual Benchmarks workflow for an isolated run. Dry jobs only check execution.
+### Primitive arrays
+
+```sh
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "PrimitiveArrays.*" --exporters json
+```
+
+The array suite isolates byte[] and int[] members at 8, 1,024 and 16,384 elements. See `BenchmarkDotNet.Artifacts/array-payload.csv` for sizes. Both arrays retain their signed Int32 length prefix. The built-in little-endian path copies Int32 data directly between arrays and internal buffers. External streams and big-endian platforms retain scalar Int32 processing. Other element types keep their existing strategies.
+
+### Generated code and reflection
+
+```sh
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "MemberAccess.*" --exporters json
+dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "*MemberAccess*Wide50*" --job Short --exporters json
+```
+
+MemberAccess compares generated formatters, cached PropertyInfo arrays and GetProperties per object. Both reflection modes use GetValue and SetValue with type checks. Per-object discovery can still benefit from CLR caches. Reflection lives exclusively in the benchmark project. These measurements cover steady-state execution, including boxing, with setup and registration outside the timed methods.
+
+| Model | Workload |
+| --- | --- |
+| Packet8, Packet1024 | Same packet as Comparison |
+| Wide50, Wide100 | Independent Int32 properties with distinct values |
+| Nested | Envelope containing a packet and a two-property item |
+| Objects1000, Structs1000 | Lists of 1,000 two-property classes or structs |
+| Ascii16, Ascii4096, Unicode16, Unicode4096 | Repeated ASCII or three-byte UTF-8 characters, counted in characters |
+
+All modes use BinaryFlow contexts and wire codecs. Nested and list containers use generated traversal in every mode so only leaf member access varies. Setup verifies byte equality against generated serialization and compares decoded values independently using JSON. Compare modes within a model. The extra delegate dispatch in MemberAccess differs from the original Comparison suite.
+
+### Consumer build time
+
+```sh
+python BinaryFlow.Benchmarks/build_times.py
+python BinaryFlow.Benchmarks/build_times.py --models 1 50 100 --repeats 8
+```
+
+Use Python 3.10+ and the .NET 10 SDK. The script prebuilds the runtime and analyzer, then restores a temporary consumer once. Both configurations include the runtime and identical annotated models. Only the analyzer reference changes. The control cannot serialize the models. The script checks the number of emitted formatters before measuring.
+
+By default, each of 1 and 100 models gets one discarded warm-up pair and eight measured pairs with alternating order. Each variant builds with --no-incremental (full), immediately builds again (noop), then rebuilds after changing an unrelated C# file (edit). Measurements include dotnet process startup, MSBuild and compilation of generated code. They exclude restore and do not measure Unity reloads, IL2CPP, cold startup or individual Roslyn pipeline steps.
+
+### Reports
+
+Under `BenchmarkDotNet.Artifacts/`, see `payload.csv` and `member-payload.csv` for bytes, and `results/` for latency, operations per second and allocated bytes. The build script writes `build/raw.csv`, `build/summary.csv` and `build/environment.json`. Summary deltas subtract the disabled median from the enabled median. Inspect raw variation before interpreting small differences. Run sequentially on an idle machine and record the commit. The manual Benchmarks workflow exports both suites. Dry jobs only check execution.
 
 ## Distribution
 

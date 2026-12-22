@@ -47,6 +47,18 @@ namespace BinaryFlow
             stream.WriteByte(value);
         }
 
+        internal void WriteInt32Block(int[] values)
+        {
+            if (values.Length > (maxLength - stream.Position) / sizeof(int))
+                throw new InvalidDataException("Maximum payload size exceeded");
+
+            int size = checked(values.Length * sizeof(int));
+            int start = (int)stream.Position;
+            stream.SetLength(start + size);
+            Buffer.BlockCopy(values, 0, stream.GetBuffer(), start, size);
+            stream.Position = start + size;
+        }
+
         private void ValidateWrite(int count)
         {
             if (count < 0)

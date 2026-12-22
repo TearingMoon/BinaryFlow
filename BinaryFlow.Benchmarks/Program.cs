@@ -7,8 +7,10 @@ using MemoryPack;
 using MessagePack;
 using System.Text.Json;
 
-Directory.CreateDirectory("BenchmarkDotNet.Artifacts");
-using (var csv = File.CreateText("BenchmarkDotNet.Artifacts/payload.csv"))
+bool quick = args is ["--quick"];
+var output = quick ? "BenchmarkDotNet.Artifacts/quick" : "BenchmarkDotNet.Artifacts";
+Directory.CreateDirectory(output);
+using (var csv = File.CreateText(Path.Combine(output, "payload.csv")))
 {
     csv.WriteLine("Codec,Count,Bytes");
     foreach (var codec in Enum.GetValues<Codec>())
@@ -19,6 +21,36 @@ using (var csv = File.CreateText("BenchmarkDotNet.Artifacts/payload.csv"))
         csv.WriteLine($"{codec},{count},{test.Serialize().Length}");
     }
 }
+using (var csv = File.CreateText(Path.Combine(output, "member-payload.csv")))
+{
+    csv.WriteLine("Model,Mode,Bytes");
+    foreach (var model in Enum.GetValues<Shape>())
+    foreach (var mode in Enum.GetValues<Access>())
+    {
+        var test = new MemberAccess { Model = model, Mode = mode };
+        try
+        {
+            test.Setup();
+            csv.WriteLine($"{model},{mode},{test.Serialize().Length}");
+        }
+        finally { test.Restore(); }
+    }
+}
+using (var csv = File.CreateText(Path.Combine(output, "array-payload.csv")))
+{
+    csv.WriteLine("Count,ByteArrayBytes,Int32ArrayBytes");
+    foreach (var count in PrimitiveArrays.Sizes)
+    {
+        var test = new PrimitiveArrays { Count = count };
+        test.Setup();
+        csv.WriteLine($"{count},{test.SerializeBytes().Length},{test.SerializeInt32().Length}");
+    }
+}
+if (args is ["--validate"]) return;
+if (quick)
+    args = ["--filter", "PrimitiveArrays.*1024*", "--job", "Short", "--exporters", "json",
+        "--artifacts", output];
+
 BenchmarkSwitcher.FromAssembly(typeof(Comparison).Assembly).Run(args,
     DefaultConfig.Instance.AddColumn(StatisticColumn.OperationsPerSecond));
 

@@ -10,7 +10,17 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter '*' --exporters json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record revision
+        run: |
+          mkdir -p BenchmarkDotNet.Artifacts
+          git rev-parse HEAD > BenchmarkDotNet.Artifacts/commit.txt
+      - name: Measure consumer builds
+        run: python BinaryFlow.Benchmarks/build_times.py
+      - name: Measure runtime performance
+        run: dotnet run -c Release --project BinaryFlow.Benchmarks -- --filter "*" --exporters json
       - uses: actions/upload-artifact@v4
         with:
           name: measurements

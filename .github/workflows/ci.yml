@@ -19,6 +19,8 @@ jobs:
           python-version: '3.12'
       - run: dotnet build -c Release --artifacts-path artifacts
       - run: dotnet test -c Release --artifacts-path artifacts --no-build
+      - name: Check benchmark round trips and wire equivalence
+        run: dotnet artifacts/bin/BinaryFlow.Benchmarks/release/BinaryFlow.Benchmarks.dll --validate
       - run: dotnet pack BinaryFlow.Runtime -c Release --artifacts-path artifacts --no-build -o artifacts/packages
       - run: python eng/smoke.py artifacts/packages
       - run: python eng/upm.py artifacts

@@ -38,10 +38,9 @@ namespace BinaryFlow
             }
 
             var context = new DeserializationContext(options);
-
-            using (var stream = new MemoryStream(data, false))
-            using (var reader = new BinaryReader(stream, Utf8, true))
+            using (var reader = new PayloadReader(data, Utf8))
             {
+                var stream = reader.BaseStream;
                 T result = context.ReadObject<T>(reader);
 
                 if (stream.Position != stream.Length)
