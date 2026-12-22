@@ -1,0 +1,9 @@
+{
+  "name": "com.tearingmoon.binaryflow",
+  "version": "0.1.0-preview.1",
+  "displayName": "BinaryFlow",
+  "unity": "6000.3",
+  "description": "Generated binary serialization for Unity.",
+  "license": "MIT",
+  "samples": [{"displayName":"Round trip","description":"Serialize a position","path":"Samples~/RoundTrip"}]
+}
