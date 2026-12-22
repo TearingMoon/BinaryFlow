@@ -8,7 +8,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>BinaryFlow</PackageId>
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.1.0-preview.2</Version>
 
     <Authors>David Torrubia</Authors>
     <Product>BinaryFlow</Product>

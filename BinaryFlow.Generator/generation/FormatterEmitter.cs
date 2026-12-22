@@ -96,7 +96,12 @@ namespace BinaryFlow.Generator.Generation
             {
                 string variable = generator.GetVariableName("member");
 
-                string memberType = TypeUtilities.GetTypeName(member.Type);
+                // Generated locals use nullable annotations even when the model disables them.
+                var localType = member.Type.NullableAnnotation == NullableAnnotation.None
+                    && member.Type.IsReferenceType
+                    ? member.Type.WithNullableAnnotation(NullableAnnotation.Annotated)
+                    : member.Type;
+                string memberType = TypeUtilities.GetTypeName(localType);
 
                 code.WriteLine($"{memberType} {variable};");
 

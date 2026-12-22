@@ -99,6 +99,28 @@ public class UnityTests
         Emit(consumer);
     }
 
+    [Fact]
+    public void NullableDisabledModelCompilesWithoutNullableWarnings()
+    {
+        var result = GeneratorTestHelper.Unity("UnityPlayer", """
+            #nullable disable
+            namespace UnityEngine {
+                public enum RuntimeInitializeLoadType { SubsystemRegistration }
+                public class RuntimeInitializeOnLoadMethodAttribute : System.Attribute {
+                    public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType phase) {}
+                }
+            }
+            [BinaryFlow.BinarySerializable]
+            public class PlayerData {
+                public string Name { get; set; }
+                public System.Collections.Generic.List<int> Inventory { get; set; }
+            }
+            """);
+        Emit(result);
+        Assert.DoesNotContain(result.CompilationDiagnostics,
+            diagnostic => diagnostic.Id.StartsWith("CS86", StringComparison.Ordinal));
+    }
+
     private static byte[] Emit(GeneratorTestResult result)
     {
         GeneratorTestHelper.AssertSuccessful(result);
